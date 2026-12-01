@@ -1,0 +1,81 @@
+diff --git a/input.c b/input.c
+index f6ba9de..dc2381e 100644
+--- a/input.c
++++ b/input.c
+@@ -3255,7 +3255,16 @@ wl_pointer_button(void *data, struct wl_pointer *wl_pointer,
+         case WL_POINTER_BUTTON_STATE_PRESSED: {
+             bool consumed = false;
+ 
+-            if (cursor_is_on_grid && term_mouse_grabbed(term, seat)) {
++            if (cursor_is_on_grid &&
++                button == BTN_LEFT &&
++                seat->kbd.ctrl && !seat->kbd.alt && !seat->kbd.shift &&
++                !term_mouse_grabbed(term, seat) &&
++                urls_launch_at(seat, term, seat->mouse.row, seat->mouse.col, serial))
++            {
++                consumed = true;
++            }
++
++            if (!consumed && cursor_is_on_grid && term_mouse_grabbed(term, seat)) {
+                 const struct key_binding *match =
+                     match_mouse_binding(seat, term, button);
+ 
+diff --git a/url-mode.c b/url-mode.c
+index d3e1fbb..3245522 100644
+--- a/url-mode.c
++++ b/url-mode.c
+@@ -831,3 +831,41 @@ urls_reset(struct terminal *term)
+ 
+     render_refresh(term);
+ }
++
++bool
++urls_launch_at(struct seat *seat, struct terminal *term,
++               int row, int col, uint32_t serial)
++{
++    url_list_t urls = tll_init();
++    urls_collect(term, URL_ACTION_LAUNCH, &term->conf->url.preg, true, &urls);
++
++    const uint64_t cols = term->grid->num_cols;
++    const uint64_t pos = (uint64_t)(term->grid->view + row) * cols + (uint64_t)col;
++    bool launched = false;
++
++    const struct config_spawn_template *saved_launch = term->url.launch;
++    if (term->url.launch == NULL)
++        term->url.launch = &term->conf->url.launch;
++
++    tll_foreach(urls, it) {
++        const struct url *u = &it->item;
++        const uint64_t start =
++            (uint64_t)u->range.start.row * cols + (uint64_t)u->range.start.col;
++        const uint64_t end =
++            (uint64_t)u->range.end.row * cols + (uint64_t)u->range.end.col;
++        if (pos >= start && pos <= end) {
++            activate_url(seat, term, u, serial, false);
++            launched = true;
++            break;
++        }
++    }
++
++    term->url.launch = saved_launch;
++
++    tll_foreach(urls, it) {
++        url_destroy(&it->item);
++        tll_remove(urls, it);
++    }
++
++    return launched;
++}
+diff --git a/url-mode.h b/url-mode.h
+index 530d7fe..4858887 100644
+--- a/url-mode.h
++++ b/url-mode.h
+@@ -20,6 +20,8 @@ void urls_assign_key_combos(const struct config *conf, url_list_t *urls);
+ 
+ void urls_render(struct terminal *term, const struct config_spawn_template *launch);
+ void urls_reset(struct terminal *term);
++bool urls_launch_at(struct seat *seat, struct terminal *term,
++                    int row, int col, uint32_t serial);
+ 
+ void urls_input(struct seat *seat, struct terminal *term,
+                 const struct key_binding_set *bindings, uint32_t key,

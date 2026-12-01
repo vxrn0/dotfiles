@@ -11,7 +11,6 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-patch_file="$here/0001-keep-the-window-mapped.patch"
 prefix="${FOOT_PREFIX:-$HOME/.local}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles-foot"
 
@@ -43,12 +42,15 @@ rm -rf "$source_dir" "$build_dir"
 mkdir -p "$source_dir"
 tar xzf "$archive" -C "$source_dir" --strip-components=1
 
-echo "build.sh: applying $(basename "$patch_file")"
-if ! patch -d "$source_dir" -p1 --forward < "$patch_file"; then
-    echo "build.sh: the patch no longer applies to foot $version." >&2
-    echo "build.sh: check upstream first; it may have fixed this already." >&2
-    exit 1
-fi
+for patch_file in "$here"/*.patch; do
+    [ -f "$patch_file" ] || continue
+    echo "build.sh: applying $(basename "$patch_file")"
+    if ! patch -d "$source_dir" -p1 --forward < "$patch_file"; then
+        echo "build.sh: $(basename "$patch_file") no longer applies to foot $version." >&2
+        echo "build.sh: check upstream first; it may have fixed this already." >&2
+        exit 1
+    fi
+done
 
 meson setup "$build_dir" "$source_dir" \
     --buildtype=release \
