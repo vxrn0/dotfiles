@@ -1,0 +1,289 @@
+diff --git a/input.c b/input.c
+index 172c646..d690316 100644
+--- a/input.c
++++ b/input.c
+@@ -2590,6 +2590,7 @@ wl_pointer_leave(void *data, struct wl_pointer *wl_pointer,
+         enum term_surface active_surface = old_moused->active_surface;
+ 
+         old_moused->active_surface = TERM_SURF_NONE;
++        urls_hover_clear(old_moused);
+ 
+         switch (active_surface) {
+         case TERM_SURF_BUTTON_MINIMIZE:
+@@ -2765,6 +2766,7 @@ wl_pointer_motion(void *data, struct wl_pointer *wl_pointer,
+              * triggering if the mouse has moved "too much" (to
+              * another cell) */
+             seat->mouse.count = 0;
++            urls_hover_update(term, seat->mouse.row, seat->mouse.col);
+         }
+ 
+         /* Cursor is inside the grid, i.e. *not* in the margins */
+diff --git a/render.c b/render.c
+index 2bc4414..d427ce5 100644
+--- a/render.c
++++ b/render.c
+@@ -1181,7 +1181,21 @@ render_cell(struct terminal *term, pixman_image_t *pix,
+     if (cell->attrs.strikethrough)
+         draw_strikeout(term, pix, font, &fg, x, y, cell_cols);
+ 
+-    if (unlikely(cell->attrs.url && term->conf->url.style != UNDERLINE_NONE)) {
++    bool is_hovered_url = false;
++    if (unlikely(term->url.hover_active)) {
++        const uint64_t grid_cols = term->grid->num_cols;
++        const uint64_t pos =
++            (uint64_t)(term->grid->view + row_no) * grid_cols + (uint64_t)col;
++        const uint64_t start =
++            (uint64_t)term->url.hover_range.start.row * grid_cols +
++            (uint64_t)term->url.hover_range.start.col;
++        const uint64_t end =
++            (uint64_t)term->url.hover_range.end.row * grid_cols +
++            (uint64_t)term->url.hover_range.end.col;
++        is_hovered_url = (pos >= start && pos <= end);
++    }
++
++    if (unlikely((cell->attrs.url || is_hovered_url) && term->conf->url.style != UNDERLINE_NONE)) {
+         pixman_color_t url_color = color_hex_to_pixman(
+             term->conf->colors_dark.use_custom.url
+             ? term->conf->colors_dark.url
+@@ -3141,6 +3155,67 @@ render_scrollback_position(struct terminal *term)
+         width - margin - c32len(text) * term->cell_width);
+ }
+ 
++static void
++render_url_hint(struct terminal *term)
++{
++    struct wl_window *win = term->window;
++
++    if (!term->url.hover_active || urls_mode_is_active(term)) {
++        if (win->url_hint.surface.surf != NULL)
++            wayl_win_subsurface_destroy(&win->url_hint);
++        return;
++    }
++
++    const int view_row = term->url.hover_range.end.row - term->grid->view;
++    if (view_row < 0 || view_row >= term->rows) {
++        if (win->url_hint.surface.surf != NULL)
++            wayl_win_subsurface_destroy(&win->url_hint);
++        return;
++    }
++
++    if (win->url_hint.surface.surf == NULL) {
++        if (!wayl_win_subsurface_new(win, &win->url_hint, false))
++            return;
++    }
++
++    static const char32_t text[] = U"(CTRL LMB)";
++    struct fcft_font *font = term->fonts[2] != NULL ? term->fonts[2] : term->fonts[0];
++    const float scale = term->scale;
++    const int x_margin = term->cell_width / 2;
++
++    int width = x_margin + (int)c32len(text) * term->cell_width + x_margin;
++    int height = term->cell_height;
++    width = roundf(scale * ceilf(width / scale));
++    height = roundf(scale * ceilf(height / scale));
++
++    int x = term->margins.left + (term->url.hover_range.end.col + 1) * term->cell_width + x_margin;
++    int y = term->margins.top + view_row * term->cell_height;
++
++    /* Fall back to above/below the link start if it would overflow the right edge */
++    if (x + width > term->width - term->margins.right) {
++        const int start_row = term->url.hover_range.start.row - term->grid->view;
++        const int alt_row = start_row > 0 ? start_row - 1 : min(view_row + 1, term->rows - 1);
++        x = term->margins.left + term->url.hover_range.start.col * term->cell_width;
++        if (x + width > term->width)
++            x = max(0, term->width - width);
++        y = term->margins.top + alt_row * term->cell_height;
++    }
++
++    if (x < 0 || y < 0 || x + width > term->width || y + height > term->height) {
++        wl_surface_attach(win->url_hint.surface.surf, NULL, 0, 0);
++        wl_surface_commit(win->url_hint.surface.surf);
++        return;
++    }
++
++    struct buffer *buf = shm_get_buffer(term->render.chains.url, width, height);
++    wl_subsurface_set_position(win->url_hint.sub, roundf(x / scale), roundf(y / scale));
++
++    uint32_t fg = term->colors.table[8];
++    uint32_t bg = term->colors.bg;
++
++    render_osd(term, &win->url_hint, font, buf, text, fg, 0xffu << 24 | bg, x_margin);
++}
++
+ static void
+ render_render_timer(struct terminal *term, struct timespec render_time)
+ {
+@@ -3614,6 +3689,7 @@ grid_render(struct terminal *term)
+     render_overlay(term);
+     render_ime_preedit(term, buf);
+     render_scrollback_position(term);
++    render_url_hint(term);
+ 
+     if (term->conf->tweak.render_timer != RENDER_TIMER_NONE) {
+         struct timespec end_time;
+diff --git a/terminal.h b/terminal.h
+index 32145ca..684d023 100644
+--- a/terminal.h
++++ b/terminal.h
+@@ -800,6 +800,8 @@ struct terminal {
+         struct grid *grid_snapshot;
+         bool ime_reenable_after_url_mode;
+         const struct config_spawn_template *launch;
++        bool hover_active;
++        struct range hover_range;
+     } url;
+ 
+ #if defined(FOOT_IME_ENABLED) && FOOT_IME_ENABLED
+diff --git a/url-mode.c b/url-mode.c
+index 1921fa5..bd88633 100644
+--- a/url-mode.c
++++ b/url-mode.c
+@@ -732,6 +732,8 @@ urls_render(struct terminal *term, const struct config_spawn_template *launch)
+ {
+     struct wl_window *win = term->window;
+ 
++    urls_hover_clear(term);
++
+     if (tll_length(win->term->url.list) == 0)
+         return;
+ 
+@@ -865,3 +867,90 @@ urls_launch_at(struct seat *seat, struct terminal *term,
+ 
+     return launched;
+ }
++
++static void
++dirty_range(struct terminal *term, const struct range *range)
++{
++    struct grid *grid = term->grid;
++    for (int r = 0; r < term->rows; r++) {
++        const int abs_row = grid->view + r;
++        if (abs_row < range->start.row || abs_row > range->end.row)
++            continue;
++        struct row *row = grid_row_in_view(grid, r);
++        if (row == NULL)
++            continue;
++        row->dirty = true;
++        for (int c = 0; c < term->cols; c++)
++            row->cells[c].attrs.clean = 0;
++    }
++}
++
++void
++urls_hover_clear(struct terminal *term)
++{
++    if (!term->url.hover_active)
++        return;
++
++    dirty_range(term, &term->url.hover_range);
++    term->url.hover_active = false;
++    render_refresh(term);
++}
++
++void
++urls_hover_update(struct terminal *term, int row, int col)
++{
++    if (urls_mode_is_active(term) || term->is_searching || term->selection.ongoing ||
++        row < 0 || row >= term->rows || col < 0 || col >= term->cols)
++    {
++        urls_hover_clear(term);
++        return;
++    }
++
++    url_list_t urls = tll_init();
++    urls_collect(term, URL_ACTION_LAUNCH, &term->conf->url.preg, true, &urls);
++
++    const uint64_t cols = term->grid->num_cols;
++    const uint64_t pos = (uint64_t)(term->grid->view + row) * cols + (uint64_t)col;
++    bool found = false;
++    struct range range = {0};
++
++    tll_foreach(urls, it) {
++        const struct url *u = &it->item;
++        const uint64_t start =
++            (uint64_t)u->range.start.row * cols + (uint64_t)u->range.start.col;
++        const uint64_t end =
++            (uint64_t)u->range.end.row * cols + (uint64_t)u->range.end.col;
++        if (pos >= start && pos <= end) {
++            range = u->range;
++            found = true;
++            break;
++        }
++    }
++
++    tll_foreach(urls, it) {
++        url_destroy(&it->item);
++        tll_remove(urls, it);
++    }
++
++    if (!found) {
++        urls_hover_clear(term);
++        return;
++    }
++
++    if (term->url.hover_active &&
++        term->url.hover_range.start.row == range.start.row &&
++        term->url.hover_range.start.col == range.start.col &&
++        term->url.hover_range.end.row == range.end.row &&
++        term->url.hover_range.end.col == range.end.col)
++    {
++        return;
++    }
++
++    if (term->url.hover_active)
++        dirty_range(term, &term->url.hover_range);
++
++    term->url.hover_active = true;
++    term->url.hover_range = range;
++    dirty_range(term, &term->url.hover_range);
++    render_refresh(term);
++}
+diff --git a/url-mode.h b/url-mode.h
+index 4858887..b36b2da 100644
+--- a/url-mode.h
++++ b/url-mode.h
+@@ -22,6 +22,8 @@ void urls_render(struct terminal *term, const struct config_spawn_template *laun
+ void urls_reset(struct terminal *term);
+ bool urls_launch_at(struct seat *seat, struct terminal *term,
+                     int row, int col, uint32_t serial);
++void urls_hover_update(struct terminal *term, int row, int col);
++void urls_hover_clear(struct terminal *term);
+ 
+ void urls_input(struct seat *seat, struct terminal *term,
+                 const struct key_binding_set *bindings, uint32_t key,
+diff --git a/wayland.c b/wayland.c
+index c7b5220..ac93a34 100644
+--- a/wayland.c
++++ b/wayland.c
+@@ -2275,6 +2275,11 @@ wayl_win_destroy(struct wl_window *win)
+         wl_surface_commit(win->overlay.surface.surf);
+     }
+ 
++    if (win->url_hint.surface.surf != NULL) {
++        wl_surface_attach(win->url_hint.surface.surf, NULL, 0, 0);
++        wl_surface_commit(win->url_hint.surface.surf);
++    }
++
+     /* Scrollback search */
+     if (win->search.surface.surf != NULL) {
+         wl_surface_attach(win->search.surface.surf, NULL, 0, 0);
+@@ -2321,6 +2326,7 @@ wayl_win_destroy(struct wl_window *win)
+     wayl_win_subsurface_destroy(&win->scrollback_indicator);
+     wayl_win_subsurface_destroy(&win->render_timer);
+     wayl_win_subsurface_destroy(&win->overlay);
++    wayl_win_subsurface_destroy(&win->url_hint);
+ 
+     shm_purge(term->render.chains.search);
+     shm_purge(term->render.chains.scrollback_indicator);
+diff --git a/wayland.h b/wayland.h
+index 11a3836..4d998cb 100644
+--- a/wayland.h
++++ b/wayland.h
+@@ -401,6 +401,7 @@ struct wl_window {
+     struct wayl_sub_surface scrollback_indicator;
+     struct wayl_sub_surface render_timer;
+     struct wayl_sub_surface overlay;
++    struct wayl_sub_surface url_hint;
+ 
+     struct wl_callback *frame_callback;
+ 
