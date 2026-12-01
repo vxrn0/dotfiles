@@ -213,7 +213,7 @@ Item { // Wrapper
                     anchors.left: parent?.left
                     anchors.right: parent?.right
                     entry: modelData
-                    query: StringUtils.cleanOnePrefix(root.searchingText, [Config.options.search.prefix.action, Config.options.search.prefix.app, Config.options.search.prefix.clipboard])
+                    query: StringUtils.cleanOnePrefix(root.searchingText, LauncherSearch.prefixes)
 
                     Keys.onPressed: event => {
                         if (event.key === Qt.Key_Tab) {
