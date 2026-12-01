@@ -13,9 +13,10 @@ Singleton {
     id: root
 
     property string query: ""
+    readonly property list<string> prefixes: [Config.options.search.prefix.action, Config.options.search.prefix.app, Config.options.search.prefix.clipboard, Config.options.search.prefix.file]
 
     function ensurePrefix(prefix) {
-        if ([Config.options.search.prefix.action, Config.options.search.prefix.app, Config.options.search.prefix.clipboard].some(i => root.query.startsWith(i))) {
+        if (root.prefixes.some(i => root.query.startsWith(i))) {
             root.query = prefix + root.query.slice(1);
         } else {
             root.query = prefix + root.query;
@@ -147,6 +148,11 @@ Singleton {
             }).filter(Boolean);
         }
 
+        //////////////// Files /////////////////
+        if (root.query.startsWith(Config.options.search.prefix.file)) {
+            return root.fileResults(StringUtils.cleanPrefix(root.query, Config.options.search.prefix.file), 15, 0.35);
+        }
+
         //////////////// Apps //////////////////
         const appResultObjects = AppSearch.fuzzyQuery(StringUtils.cleanPrefix(root.query, Config.options.search.prefix.app)).map(entry => {
             return resultComp.createObject(null, {
@@ -201,8 +207,56 @@ Singleton {
             return null;
         }).filter(Boolean);
 
-        let result = [];
-        return result.concat(appResultObjects).concat(launcherActionObjects);
+        // Without a prefix the launcher also searches math, open windows and files.
+        if (root.prefixes.some(p => p && root.query.startsWith(p)))
+            return appResultObjects.concat(launcherActionObjects);
+
+        return root.calcResults(root.query)
+            .concat(root.windowResults(root.query, 4))
+            .concat(appResultObjects.slice(0, 8))
+            .concat(root.query.trim().length >= 3 ? root.fileResults(root.query, 5) : [])
+            .concat(launcherActionObjects);
+    }
+
+    function calcResults(query) {
+        const value = Calculator.evaluate(query);
+        if (value === "") return [];
+        return [resultComp.createObject(null, {
+            type: Translation.tr("Math"),
+            name: value,
+            iconName: "calculate",
+            iconType: LauncherSearchResult.IconType.Material,
+            fontType: LauncherSearchResult.FontType.Monospace,
+            verb: Translation.tr("Copy"),
+            execute: () => Quickshell.execDetached(["wl-copy", value])
+        })];
+    }
+
+    function windowResults(query, limit) {
+        const needle = query.trim().toLowerCase();
+        if (needle.length < 2) return [];
+        return HyprlandData.windowList
+            .filter(w => `${w.title} ${w.class}`.toLowerCase().includes(needle))
+            .slice(0, limit)
+            .map(w => resultComp.createObject(null, {
+                type: Translation.tr("Window · workspace %1").arg(w.workspace?.name ?? "?"),
+                name: w.title || w.class,
+                iconName: AppSearch.guessIcon(w.class),
+                iconType: LauncherSearchResult.IconType.System,
+                verb: Translation.tr("Focus"),
+                execute: () => Hyprland.dispatch(`hl.dsp.focus({ window = "address:${w.address}" })`)
+            }));
+    }
+
+    function fileResults(query, limit, threshold) {
+        return FileSearch.query(query, limit, threshold).map(file => resultComp.createObject(null, {
+            type: file.dir,
+            name: file.name,
+            iconName: "description",
+            iconType: LauncherSearchResult.IconType.Material,
+            verb: Translation.tr("Open"),
+            execute: () => Quickshell.execDetached(["xdg-open", file.path])
+        }));
     }
 
     Component {

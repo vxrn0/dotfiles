@@ -327,6 +327,7 @@ Singleton {
                     property string action: "/"
                     property string app: ">"
                     property string clipboard: ";"
+                    property string file: "@"
                 }
                 property JsonObject imageSearch: JsonObject {
                     property string imageSearchEngineBaseUrl: "https://lens.google.com/uploadbyurl?url="
