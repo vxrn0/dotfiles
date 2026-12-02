@@ -69,7 +69,7 @@ PanelWindow {
     readonly property real monitorOffsetX: hyprlandMonitor.x
     readonly property real monitorOffsetY: hyprlandMonitor.y
     property int activeWorkspaceId: hyprlandMonitor.activeWorkspace?.id ?? 0
-    property string screenshotPath: `${root.screenshotDir}/image-${screen.name}`
+    property string screenshotPath: `${root.screenshotDir}/image-${screen.name}.png`
     property real dragStartX: 0
     property real dragStartY: 0
     property real draggingX: 0
@@ -315,11 +315,13 @@ PanelWindow {
         }
     }
 
-    ScreencopyView { // For freezing
+    Image { // Frozen screenshot captured by grim while PanelWindow was hidden
         anchors.fill: parent
-        live: false
-        captureSource: root.screen
         visible: root.phase === RegionSelection.Phase.Select
+        cache: false
+        asynchronous: false
+        fillMode: Image.PreserveAspectCrop
+        source: root.preparationDone ? Qt.resolvedUrl("file://" + root.screenshotPath) : ""
 
         focus: root.visible
         Keys.onPressed: (event) => { // Esc to close
