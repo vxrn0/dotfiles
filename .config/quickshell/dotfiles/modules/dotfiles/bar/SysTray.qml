@@ -84,16 +84,19 @@ Item {
             background.implicitWidth: 28
             background.implicitHeight: 28
             background.anchors.centerIn: this
-            colBackgroundToggled: Appearance.colors.colSecondaryContainer
-            colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-            colRippleToggled: Appearance.colors.colSecondaryContainerActive
+            buttonRadius: Appearance.rounding.full
+            rippleEnabled: false
+            colBackground: "transparent"
+            colBackgroundHover: "transparent"
+            colBackgroundToggled: "transparent"
+            colBackgroundToggledHover: "transparent"
 
             contentItem: MaterialSymbol {
                 anchors.centerIn: parent
                 iconSize: 20
                 text: "expand_more"
                 horizontalAlignment: Text.AlignHCenter
-                color: root.trayOverflowOpen ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer2
+                color: root.trayOverflowOpen ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1
                 rotation: (root.trayOverflowOpen ? 180 : 0) - (90 * root.vertical) + (180 * root.invertSide)
                 Behavior on rotation {
                     animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
@@ -118,8 +121,7 @@ Item {
                         delegate: SysTrayItem {
                             required property SystemTrayItem modelData
                             item: modelData
-                            Layout.fillHeight: !root.vertical
-                            Layout.fillWidth: root.vertical
+                            Layout.alignment: Qt.AlignCenter
                             onMenuClosed: root.releaseFocus();
                             onMenuOpened: (qsWindow) => root.setExtraWindowAndGrabFocus(qsWindow);
                         }
