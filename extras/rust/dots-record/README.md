@@ -21,7 +21,7 @@ can be stopped by the other.
   region; a cancelled selection notifies and exits 1.
 - `--sound` adds `--audio=<default sink>.monitor`, falling back to the first
   source line containing `monitor`.
-- Arguments are passed to `-x yuv420p -f <file>` in that order. The final
+- Arguments are passed to `-x yuv420p -r 60 -f <file>` in that order. The final
   `exec` means the caller sees `wf-recorder`'s own PID and exit status.
 
 ## Verification

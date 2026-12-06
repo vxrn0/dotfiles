@@ -52,7 +52,7 @@ fn run() -> i32 {
     let output_name = format!("recording_{}.mp4", timestamp());
     let mut command = Command::new("wf-recorder");
     command.current_dir(&recording_dir);
-    command.args(["-x", "yuv420p", "-f"]);
+    command.args(["-x", "yuv420p", "-r", "60", "-f"]);
     command.arg(&output_name);
     if args.fullscreen {
         command.args(["-o", &active_monitor()]);
