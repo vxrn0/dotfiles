@@ -47,7 +47,7 @@ mkdir -p "$RECORDING_DIR" || exit 1
 cd "$RECORDING_DIR" || exit 1
 OUTFILE="recording_$(getdate).mp4"
 
-ARGS=(-x yuv420p -f "$OUTFILE")
+ARGS=(-x yuv420p -r 60 -f "$OUTFILE")
 [[ $FULLSCREEN -eq 1 ]] && ARGS+=(-o "$(getactivemonitor)")
 [[ -n "$REGION" ]] && ARGS+=(--geometry "$REGION")
 [[ $SOUND -eq 1 ]] && ARGS+=(--audio="$(getaudiooutput)")
