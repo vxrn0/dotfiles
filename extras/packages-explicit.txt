@@ -104,6 +104,7 @@ scrcpy
 sddm
 slurp
 smartmontools
+snowhush-bin
 socat
 songrec
 starship
