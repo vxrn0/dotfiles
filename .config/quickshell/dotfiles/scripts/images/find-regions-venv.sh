@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+if command -v dots-regions >/dev/null 2>&1; then
+    exec dots-regions "$@"
+fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Unquoted $DOTFILES_VIRTUAL_ENV made `source /bin/activate` the fallback, and

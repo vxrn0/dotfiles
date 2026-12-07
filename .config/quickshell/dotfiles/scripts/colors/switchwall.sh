@@ -326,18 +326,29 @@ switch() {
     fi
 
     matugen "${matugen_args[@]}"
-    source "$(eval echo "${DOTFILES_VIRTUAL_ENV:-$HOME/.local/state/quickshell/.venv}")/bin/activate"
     color_output="$STATE_DIR/user/generated/material_colors.scss"
     color_output_tmp="$color_output.tmp"
-    if python3 "$SCRIPT_DIR/generate_colors_material.py" "${generate_colors_material_args[@]}" \
-        > "$color_output_tmp" && [[ -s "$color_output_tmp" ]]; then
-        mv "$color_output_tmp" "$color_output"
-        "$SCRIPT_DIR"/applycolor.sh
+    if command -v dots-colors >/dev/null 2>&1; then
+        if dots-colors "${generate_colors_material_args[@]}" \
+            > "$color_output_tmp" && [[ -s "$color_output_tmp" ]]; then
+            mv "$color_output_tmp" "$color_output"
+            "$SCRIPT_DIR"/applycolor.sh
+        else
+            rm -f "$color_output_tmp"
+            echo "[switchwall.sh] Material color generation failed; keeping the last valid terminal theme." >&2
+        fi
     else
-        rm -f "$color_output_tmp"
-        echo "[switchwall.sh] Material color generation failed; keeping the last valid terminal theme." >&2
+        source "$(eval echo "${DOTFILES_VIRTUAL_ENV:-$HOME/.local/state/quickshell/.venv}")/bin/activate"
+        if python3 "$SCRIPT_DIR/generate_colors_material.py" "${generate_colors_material_args[@]}" \
+            > "$color_output_tmp" && [[ -s "$color_output_tmp" ]]; then
+            mv "$color_output_tmp" "$color_output"
+            "$SCRIPT_DIR"/applycolor.sh
+        else
+            rm -f "$color_output_tmp"
+            echo "[switchwall.sh] Material color generation failed; keeping the last valid terminal theme." >&2
+        fi
+        deactivate
     fi
-    deactivate
 
     # Pass screen width, height, and wallpaper path to post_process
     max_width_desired="$(hyprctl monitors -j | jq '([.[].width] | min)' | xargs)"
@@ -372,9 +383,13 @@ main() {
 
     detect_scheme_type_from_image() {
         local img="$1"
-        source "$(eval echo "${DOTFILES_VIRTUAL_ENV:-$HOME/.local/state/quickshell/.venv}")/bin/activate"
-        "$SCRIPT_DIR"/scheme_for_image.py "$img" 2>/dev/null | tr -d '\n'
-        deactivate
+        if command -v dots-colors >/dev/null 2>&1; then
+            dots-colors scheme-for-image "$img" 2>/dev/null | tr -d '\n'
+        else
+            source "$(eval echo "${DOTFILES_VIRTUAL_ENV:-$HOME/.local/state/quickshell/.venv}")/bin/activate"
+            "$SCRIPT_DIR"/scheme_for_image.py "$img" 2>/dev/null | tr -d '\n'
+            deactivate
+        fi
     }
 
     while [[ $# -gt 0 ]]; do
