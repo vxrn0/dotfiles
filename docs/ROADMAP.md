@@ -24,13 +24,8 @@ Decisions, not ideas. Zones are in `AGENTS.md`.
 | Rune for the shell | `set_exclusive_zone(0)` is hardcoded, so the bar cannot reserve space. |
 | Amane | Author paused it until mid-December. |
 | Cloud dictation (Groq) | Local model chosen. |
-
-## Parked, not now
-
-| what | what it is, and what it would take |
-|------|------------------------------------|
-| Pleamar | Rust shell with its own `.plm` language. It passes where Rune failed: `reserve:` is a real exclusive zone, `kind: lock` uses ext-session-lock, and it has network, bluetooth, audio, media, tray, notifications, workspaces and IPC. Missing against this shell: clipboard history, brightness, idle, night light, region capture, polkit, OSD, wallpaper and matugen. And there is no lazy loading at all, so every surface is built at startup — under the current 14 always-on panels that would raise memory, not lower it. First step would be one bar in a separate process, measured, before anything else. |
-| Seasonal desktop | Wallpaper scene that reacts to the machine: snow builds while the CPU is cool and melts when it heats up. Cheap by design, since swapping `wallpaper.path` is live and needs no shader. Parked by choice, not dropped. |
+| Pleamar | Closed — unnecessary rewrite, 14 panels would raise memory without lazy loading. |
+| Seasonal desktop | Closed — dropped. |
 
 ## Rust backend plan
 
@@ -43,7 +38,7 @@ one runs.
 | 1 | `colors/switchwall.sh` orchestration (matugen calls, monitors, video wallpaper, state files, thumbnails) | done | 612 lines Rust, 715 KB binary, 18 tests. Sandbox diff against the bash original is empty for an image, a colour and a video. Fixes an infinite loop on `--mode` with no value and a case-sensitive video check; errors now abort instead of being swallowed. |
 | 2a | `generate_colors_material.py --color` (Material You scheme from a colour) | done | 612/612 cases match the Python reference byte for byte. 0.9 ms against 90 ms. |
 | 2b | `generate_colors_material.py --path` and `scheme_for_image.py` (scheme from an image) | done | 705/705 cases match byte for byte, including 8 real photos, greyscale, 1x1, GIF and a non-image. Links `libturbojpeg` because zune-jpeg decodes up to 8 levels off Pillow, which moves the seed. |
-| 2c | switch `switchwall.sh` and `dots-theme` over to `dots-colors` | outside this zone | the venv can only go after this. |
+| 2c | switch `switchwall.sh` and `dots-theme` over to `dots-colors` | done | `switchwall.sh`, `dots-theme`, `find-regions-venv.sh`, and `thumbgen-venv.sh` prefer the Rust binaries (`dots-colors`, `dots-regions`, `dots-thumbnails`) when present in `PATH`, keeping Python as fallback. |
 | 3 | `images/find_regions.py` (screenshot region detection) | done | 314 lines Rust, 33-54 ms at 1080p. **No reference existed**: the script needs OpenCV, absent from the venv, so region suggestions had been failing silently. Built rather than ported and verified structurally: 5 synthetic rectangles at IoU >= 0.7, blank image returns empty, bounds and limits on real photos. |
 | 4 | `thumbnails/thumbgen.py` (GNOME thumbnailer wrapper) | done | 1529 lines Rust. Turned out not to be a separate job: QML calls it first and falls back to the magick script, so one binary serves both dialects. 15/15 cases. |
 | 5a | `thumbnails/generate-thumbnails-magick.sh` | done | same binary as 4 |
@@ -120,8 +115,6 @@ sent to its issue tracker.
 
 - Live typing on Wayland is documented as unverified on Hyprland; only KWin and Mutter were tried.
   If the preedit misbehaves, use Live text (a HUD beside the cursor) or plain paste.
-- Nothing in the shell calls the new binaries yet. That switch is phase 2c and it spans every caller in
-  `.config/quickshell` and `extras/mango`, which is another agent's zone.
 
 ## Notes on the model choice
 
