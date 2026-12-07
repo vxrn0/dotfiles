@@ -2,19 +2,14 @@
 
 Decisions, not ideas. Zones are in `AGENTS.md`.
 
-## Decided, waiting for a usable connection
+## Done
 
-| # | what | size | note |
-|---|------|------|------|
-| 1 | Hex as the dictation app | 90 MB binary | Replaces Handy. Native Rust, no WebKit. |
-| 2 | Nemotron 3.5 ASR for it | 716 MB | Russian and English plus 25 more, and the only multilingual entry that streams. Words appear while you speak instead of after release. Trained on FLEURS, ~25x real time on the GPU. |
-| 3 | Zen from the AUR instead of flatpak | -2.5 GB disk, -20 MB RAM | Copy the profile to `~/.zen`, keep the flatpak until the copy is verified. |
-
-## Decided, can be done offline
-
-| # | what | scope |
-|---|------|-------|
-| 4 | Rewrite the backend in Rust | 19 scripts under `.config/quickshell/dotfiles/scripts`, ~1.5k lines: 1,015 bash and 630 Python. Replaces the venv (`numpy`, `cv2`, `PIL`, `materialyoucolor`) with one binary. |
+| what | note |
+|------|------|
+| Hex as the dictation app | `hex-bin` from AUR, `hex.service` enabled. |
+| Nemotron 3.5 ASR for Hex | `nemotron_3_5_asr` installed and verified on `NVIDIA GeForce RTX 2070 SUPER (vulkan)`. |
+| Zen from the AUR instead of flatpak | `zen-browser-bin` installed, profile migrated to `~/.zen`, flatpak removed. |
+| Rewrite the backend in Rust | All crates built, installed to `~/.local/bin/`, and wired through phase 2c wrappers. |
 
 
 ## Decided against
