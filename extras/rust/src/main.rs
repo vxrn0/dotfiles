@@ -278,11 +278,15 @@ fn generate_colors(
         force_dark,
         tuning,
     );
-    let output = Command::new(&python)
-        .arg(&script)
-        .args(&args)
-        .output()
-        .map_err(|error| format!("cannot run {}: {error}", script.display()))?;
+    let output = match Command::new("dots-colors").args(&args).output() {
+        Ok(output) => output,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Command::new(&python)
+            .arg(&script)
+            .args(&args)
+            .output()
+            .map_err(|error| format!("cannot run {}: {error}", script.display()))?,
+        Err(error) => return Err(format!("cannot run dots-colors: {error}")),
+    };
     if !output.stderr.is_empty() {
         eprint!("{}", String::from_utf8_lossy(&output.stderr));
     }
@@ -433,9 +437,23 @@ fn gsettings_set(key: &str, value: &str) -> Result<(), String> {
 }
 
 fn detect_scheme_type(paths: &Paths, image: &str) -> Option<String> {
-    let script = paths.colors_dir().join("scheme_for_image.py");
-    let python = python_for(paths);
-    match Command::new(&python).arg(&script).arg(image).output() {
+    let output = match Command::new("dots-colors")
+        .args(["scheme-for-image", image])
+        .output()
+    {
+        Ok(output) => Ok(output),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            let script = paths.colors_dir().join("scheme_for_image.py");
+            let python = python_for(paths);
+            Command::new(&python)
+                .arg(&script)
+                .arg(image)
+                .output()
+                .map_err(|err| format!("{}: {err}", script.display()))
+        }
+        Err(error) => Err(format!("dots-colors: {error}")),
+    };
+    match output {
         Ok(output) => {
             if !output.stderr.is_empty() {
                 eprint!("{}", String::from_utf8_lossy(&output.stderr));
@@ -443,10 +461,7 @@ fn detect_scheme_type(paths: &Paths, image: &str) -> Option<String> {
             Some(String::from_utf8_lossy(&output.stdout).replace('\n', ""))
         }
         Err(error) => {
-            eprintln!(
-                "dots-theme: warning: cannot run {}: {error}",
-                script.display()
-            );
+            eprintln!("dots-theme: warning: cannot run {error}");
             None
         }
     }
