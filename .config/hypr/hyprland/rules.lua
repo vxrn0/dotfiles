@@ -138,3 +138,6 @@ hl.layer_rule({ match = { namespace = "quickshell:wallpaperSelector" }, animatio
 
 -- Launchers need to be FAST
 hl.layer_rule({ match = { namespace = "gtk4-layer-shell" }, no_anim = true})
+
+-- Snowhush overlay
+hl.layer_rule({ match = { namespace = "snowhush.*" }, no_anim = true})
