@@ -1,2 +1,1 @@
-app.zen_browser.zen	flathub
 io.mrarm.mcpelauncher	flathub
