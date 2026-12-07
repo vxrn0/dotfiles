@@ -13,6 +13,7 @@ cli11
 cliphist
 cmake
 cmatrix
+dbus-glib
 ddcutil
 discord-rpc-git
 dnsmasq
@@ -34,6 +35,7 @@ github-cli
 gnome-keyring
 grim
 gtk-layer-shell
+hex-bin
 htop
 http-parser
 hugo
@@ -133,6 +135,7 @@ wireplumber
 wl-clipboard
 wofi
 wpa_supplicant
+wtype
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-wlr
 xdg-utils
@@ -141,5 +144,6 @@ yazi
 ydotool
 yt-dlp
 zcode
+zen-browser-bin
 zip
 zram-generator
