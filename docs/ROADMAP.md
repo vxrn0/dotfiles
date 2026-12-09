@@ -10,6 +10,7 @@ Decisions, not ideas. Zones are in `AGENTS.md`.
 | Nemotron 3.5 ASR for Hex | `nemotron_3_5_asr` installed and verified on `NVIDIA GeForce RTX 2070 SUPER (vulkan)`. |
 | Zen from the AUR instead of flatpak | `zen-browser-bin` installed, profile migrated to `~/.zen`, flatpak removed. |
 | Rewrite the backend in Rust | All crates built, installed to `~/.local/bin/`, and wired through phase 2c wrappers. |
+| Live typing on Wayland | Verified on Hyprland with `Alt + Space` (`hex dictation toggle`). |
 
 
 ## Decided against
@@ -105,11 +106,6 @@ fix may have landed upstream.
 The patch stays local on purpose: foot forbids AI-assisted contributions of any kind, so nothing is
 sent to its issue tracker.
 
-
-## Open
-
-- Live typing on Wayland is documented as unverified on Hyprland; only KWin and Mutter were tried.
-  If the preedit misbehaves, use Live text (a HUD beside the cursor) or plain paste.
 
 ## Notes on the model choice
 
