@@ -135,8 +135,9 @@ copy $REPO/.local into ~/.local
 install fonts, generate Material Symbols Filled, refresh the font cache
 copy the pixie SDDM theme and select it
 build and install hypr-dynamic-cursors
+build and install extras/rust binaries to ~/.local/bin
 npm install -g monaco-editor
-enable sddm NetworkManager bluetooth fstrim.timer
+enable sddm NetworkManager bluetooth fstrim.timer and user hex.service
 run matugen on the saved wallpaper
 EOF
     exit 0
@@ -208,6 +209,23 @@ printf '[Theme]\nCurrent=pixie\n' | sudo tee /etc/sddm.conf.d/20-pixie.conf >/de
 say "cursor plugin"
 "$HOME/.config/hypr/hyprland/scripts/build-dynamic-cursors.sh" || FAILED+=("hypr-dynamic-cursors")
 
+say "rust backend"
+mkdir -p "$HOME/.local/bin"
+if ( cd "$REPO/extras/rust" && cargo build --release ); then
+    cp -f "$REPO/extras/rust/target/release/dots-theme" "$HOME/.local/bin/"
+else
+    FAILED+=("dots-theme")
+fi
+for crate in "$REPO/extras/rust"/dots-*; do
+    [ -f "$crate/Cargo.toml" ] || continue
+    if ( cd "$crate" && cargo build --release ); then
+        find "$crate/target/release" -maxdepth 1 -type f -executable -name 'dots-*' ! -name '*.d' \
+            -exec cp -f {} "$HOME/.local/bin/" \;
+    else
+        FAILED+=("$(basename "$crate")")
+    fi
+done
+
 say "editor"
 npm config set prefix "$HOME/.local" >/dev/null 2>&1 || true
 npm install -g monaco-editor || FAILED+=("monaco-editor")
@@ -225,6 +243,9 @@ else
     FAILED+=("sddm")
 fi
 sudo systemctl enable NetworkManager bluetooth fstrim.timer
+if systemctl --user list-unit-files hex.service >/dev/null 2>&1; then
+    systemctl --user enable hex.service || FAILED+=("hex.service")
+fi
 
 say "colors"
 if command -v matugen >/dev/null && command -v jq >/dev/null; then

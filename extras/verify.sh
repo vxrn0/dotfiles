@@ -37,8 +37,15 @@ check_shell() {
 }
 
 for c in Hyprland hyprctl hypridle hyprlock qs foot fish starship cliphist grim slurp \
-         wl-copy wl-paste matugen jq tesseract wf-recorder brightnessctl btop gray; do
+         wl-copy wl-paste matugen jq tesseract wf-recorder brightnessctl btop gray \
+         hex snowhush zen-browser; do
     check "command $c" command -v "$c"
+done
+
+for b in dots-applycolor dots-colors dots-hyprconfig dots-keyring-is-unlocked \
+         dots-keyring-unlock dots-material-code dots-prune dots-recognize \
+         dots-record dots-regions dots-theme dots-thumbnails; do
+    check_file "$HOME/.local/bin/$b" "$b"
 done
 
 for f in \
@@ -65,6 +72,7 @@ check_shell "fc-match -f '%{file}' 'Material Symbols Rounded' | grep -q ttf" "ma
 check_shell "fc-list | grep -qi 'google sans flex'" "google sans flex installed"
 check "sddm enabled" systemctl is-enabled sddm
 check "networkmanager enabled" systemctl is-enabled NetworkManager
+check "hex service enabled" systemctl --user is-enabled hex.service
 check "hyprland lua parses" luac -p "$HOME/.config/hypr/hyprland.lua"
 
 printf '\n%d ok, %d failed\n' "$ok" "$bad"
