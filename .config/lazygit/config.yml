@@ -1,0 +1,18 @@
+gui:
+  nerdFontsVersion: "3"
+  showIcons: true
+  border: rounded
+  theme:
+    activeBorderColor:
+      - blue
+      - bold
+    inactiveBorderColor:
+      - default
+    selectedLineBgColor:
+      - reverse
+git:
+  pagers:
+    - colorArg: always
+      pager: less -R
+os:
+  editPreset: nvim
