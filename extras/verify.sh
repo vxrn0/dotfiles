@@ -57,6 +57,8 @@ for f in \
     "$HOME/.config/foot/foot.ini" \
     "$HOME/.config/foot/colors.ini" \
     "$HOME/.config/fish/config.fish" \
+    "$HOME/.config/snowhush/settings" \
+    "$HOME/.local/share/hex/settings.json" \
     "$HOME/.config/dotfiles/config.json" \
     "$HOME/.local/bin/monaco" \
     "$HOME/.local/share/monaco-editor/server.mjs" \
