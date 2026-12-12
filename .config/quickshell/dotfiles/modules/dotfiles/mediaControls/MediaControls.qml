@@ -29,18 +29,26 @@ Scope {
             if (used.has(i))
                 continue;
             let p1 = players[i];
+            if (!p1.isPlaying && !p1.trackTitle)
+                continue;
             let group = [i];
 
-            // Find duplicates by trackTitle prefix
+            // Find duplicates by trackTitle prefix or matching position/length
             for (let j = i + 1; j < players.length; ++j) {
                 let p2 = players[j];
-                if (p1.trackTitle && p2.trackTitle && (p1.trackTitle.includes(p2.trackTitle) || p2.trackTitle.includes(p1.trackTitle)) || (p1.position - p2.position <= 2 && p1.length - p2.length <= 2)) {
+                if (!p2.isPlaying && !p2.trackTitle)
+                    continue;
+                const titleMatch = p1.trackTitle && p2.trackTitle && (p1.trackTitle.includes(p2.trackTitle) || p2.trackTitle.includes(p1.trackTitle));
+                const posLenMatch = (p1.length > 0 || p2.length > 0) && Math.abs(p1.position - p2.position) <= 2 && Math.abs(p1.length - p2.length) <= 2;
+                if (titleMatch || posLenMatch) {
                     group.push(j);
                 }
             }
 
-            // Pick the one with non-empty trackArtUrl, or fallback to the first
+            // Pick the one with non-empty trackArtUrl, then a playing one, or fallback to the first
             let chosenIdx = group.find(idx => players[idx].trackArtUrl && players[idx].trackArtUrl.length > 0);
+            if (chosenIdx === undefined)
+                chosenIdx = group.find(idx => players[idx].isPlaying);
             if (chosenIdx === undefined)
                 chosenIdx = group[0];
 
