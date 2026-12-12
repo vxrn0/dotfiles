@@ -86,17 +86,6 @@ pipewire-pulse
 playerctl
 plymouth
 python
-python-dotenv
-python-fastapi
-python-httptools
-python-matplotlib
-python-pillow
-python-pip
-python-pydantic
-python-requests
-python-svgwrite
-python-uvloop
-python-websockets
 qt6-imageformats
 quickshell
 rsync
