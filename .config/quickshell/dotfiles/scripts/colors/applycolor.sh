@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+if command -v dots-applycolor >/dev/null 2>&1; then
+    exec dots-applycolor "$@"
+fi
 
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"

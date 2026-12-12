@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+if command -v dots-record >/dev/null 2>&1; then
+    exec dots-record "$@"
+fi
 # Screen recording. Running it again stops the active recording.
 # Usage: record.sh [--region "x,y WxH"] [--fullscreen] [--sound]
 

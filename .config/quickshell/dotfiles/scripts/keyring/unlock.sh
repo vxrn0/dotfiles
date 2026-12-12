@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+if command -v dots-keyring-unlock >/dev/null 2>&1; then
+    exec dots-keyring-unlock "$@"
+fi
 # Based on https://unix.stackexchange.com/a/602935
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

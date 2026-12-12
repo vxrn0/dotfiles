@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+if command -v dots-prune >/dev/null 2>&1; then
+    exec dots-prune "$@"
+fi
 # Keep a rolling three-day window of clipboard history.
 #
 # cliphist stores no timestamps, so age cannot be queried. Instead each run records the

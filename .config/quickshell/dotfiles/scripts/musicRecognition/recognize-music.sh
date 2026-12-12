@@ -1,4 +1,7 @@
 #!/bin/bash
+if command -v dots-recognize >/dev/null 2>&1; then
+    exec dots-recognize "$@"
+fi
 
 INTERVAL=2
 TOTAL_DURATION=30

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+if command -v dots-material-code >/dev/null 2>&1; then
+    exec dots-material-code "$@"
+fi
 COLOR_FILE_PATH="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/user/generated/color.txt"
 
 # Define an array of possible VSCode settings file paths for various forks

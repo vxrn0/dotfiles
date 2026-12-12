@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+if command -v dots-keyring-is-unlocked >/dev/null 2>&1; then
+    exec dots-keyring-is-unlocked "$@"
+fi
 locked_state=$(busctl --user get-property org.freedesktop.secrets \
     /org/freedesktop/secrets/collection/login \
     org.freedesktop.Secret.Collection Locked)
