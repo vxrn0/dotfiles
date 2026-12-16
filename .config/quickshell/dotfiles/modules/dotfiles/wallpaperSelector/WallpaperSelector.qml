@@ -16,6 +16,10 @@ Scope {
     Loader {
         id: wallpaperSelectorLoader
         active: GlobalStates.wallpaperSelectorOpen
+        onActiveChanged: {
+            if (!active)
+                Qt.callLater(gc);
+        }
 
         sourceComponent: PanelWindow {
             id: panelWindow

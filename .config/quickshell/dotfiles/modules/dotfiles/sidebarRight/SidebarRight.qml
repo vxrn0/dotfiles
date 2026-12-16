@@ -48,6 +48,10 @@ Scope {
         Loader {
             id: sidebarContentLoader
             active: GlobalStates.sidebarRightOpen
+            onActiveChanged: {
+                if (!active)
+                    Qt.callLater(gc);
+            }
             anchors {
                 fill: parent
                 margins: Appearance.sizes.hyprlandGapsOut

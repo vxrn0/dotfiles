@@ -14,97 +14,154 @@ import Quickshell.Hyprland
 Scope {
     id: overviewScope
     property bool dontAutoCancelSearch: false
+    property string pendingSearchText: ""
+    property bool keepOpen: false
 
-    PanelWindow {
-        id: panelWindow
-        property string searchingText: ""
-        readonly property HyprlandMonitor monitor: Hyprland.monitorFor(panelWindow.screen)
-        property bool monitorIsFocused: (Hyprland.focusedMonitor?.id == monitor?.id)
-        visible: columnLayout.opacity > 0.01
-
-        WlrLayershell.namespace: "quickshell:overview"
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.keyboardFocus: GlobalStates.overviewOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        color: "transparent"
-
-        mask: Region {
-            item: GlobalStates.overviewOpen ? columnLayout : null
+    Timer {
+        id: unloadTimer
+        interval: Appearance.animation.elementMoveFast.duration + 40
+        repeat: false
+        onTriggered: {
+            overviewScope.keepOpen = false;
+            Cliphist.clearPreparedCache();
+            Qt.callLater(gc);
         }
+    }
 
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
+    Connections {
+        target: GlobalStates
+        function onOverviewOpenChanged() {
+            if (GlobalStates.overviewOpen) {
+                unloadTimer.stop();
+                overviewScope.keepOpen = true;
+                FileSearch.refreshIfStale();
+            } else {
+                overviewScope.dontAutoCancelSearch = false;
+                GlobalFocusGrab.dismiss();
+                unloadTimer.restart();
+            }
         }
+    }
 
-        Connections {
-            target: GlobalStates
-            function onOverviewOpenChanged() {
-                if (!GlobalStates.overviewOpen) {
-                    searchWidget.disableExpandAnimation();
-                    overviewScope.dontAutoCancelSearch = false;
-                    GlobalFocusGrab.dismiss();
-                } else {
-                    FileSearch.refreshIfStale();
-                    if (!overviewScope.dontAutoCancelSearch) {
-                        searchWidget.cancelSearch();
-                    }
+    Loader {
+        id: overviewLoader
+        active: GlobalStates.overviewOpen || overviewScope.keepOpen
+
+        sourceComponent: PanelWindow {
+            id: panelWindow
+            property string searchingText: ""
+            readonly property HyprlandMonitor monitor: Hyprland.monitorFor(panelWindow.screen)
+            property bool monitorIsFocused: (Hyprland.focusedMonitor?.id == monitor?.id)
+            property bool revealed: false
+            readonly property bool shown: revealed && GlobalStates.overviewOpen
+            visible: overviewLoader.active
+
+            Timer {
+                id: revealTimer
+                interval: 0
+                running: true
+                onTriggered: {
+                    if (GlobalStates.overviewOpen)
+                        panelWindow.revealed = true;
+                }
+            }
+
+            WlrLayershell.namespace: "quickshell:overview"
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.keyboardFocus: GlobalStates.overviewOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            color: "transparent"
+
+            mask: Region {
+                item: GlobalStates.overviewOpen ? columnLayout : null
+            }
+
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+
+            Component.onCompleted: {
+                if (overviewScope.pendingSearchText !== "") {
+                    panelWindow.setSearchingText(overviewScope.pendingSearchText);
+                    overviewScope.pendingSearchText = "";
+                } else if (!overviewScope.dontAutoCancelSearch) {
+                    searchWidget.cancelSearch();
+                }
+                if (GlobalStates.overviewOpen) {
                     GlobalFocusGrab.addDismissable(panelWindow);
                 }
             }
-        }
 
-        Connections {
-            target: GlobalFocusGrab
-            function onDismissed() {
-                GlobalStates.overviewOpen = false;
-            }
-        }
-        implicitWidth: columnLayout.implicitWidth
-        implicitHeight: columnLayout.implicitHeight
-
-        function setSearchingText(text) {
-            searchWidget.setSearchingText(text);
-            searchWidget.focusFirstItem();
-        }
-
-        Column {
-            id: columnLayout
-            opacity: GlobalStates.overviewOpen ? 1 : 0
-            scale: GlobalStates.overviewOpen ? 1 : 0.96
-            transformOrigin: Item.Top
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            Connections {
+                target: GlobalStates
+                function onOverviewOpenChanged() {
+                    if (!GlobalStates.overviewOpen) {
+                        searchWidget.disableExpandAnimation();
+                    } else {
+                        if (overviewScope.pendingSearchText !== "") {
+                            panelWindow.setSearchingText(overviewScope.pendingSearchText);
+                            overviewScope.pendingSearchText = "";
+                        } else if (!overviewScope.dontAutoCancelSearch) {
+                            searchWidget.cancelSearch();
+                        }
+                        GlobalFocusGrab.addDismissable(panelWindow);
+                    }
                 }
             }
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
-                }
-            }
-            anchors {
-                horizontalCenter: parent.horizontalCenter
-                top: parent.top
-            }
-            spacing: -8
 
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_Escape) {
+            Connections {
+                target: GlobalFocusGrab
+                function onDismissed() {
                     GlobalStates.overviewOpen = false;
                 }
             }
+            implicitWidth: columnLayout.implicitWidth
+            implicitHeight: columnLayout.implicitHeight
 
-            SearchWidget {
-                id: searchWidget
-                anchors.horizontalCenter: parent.horizontalCenter
-                Synchronizer on searchingText {
-                    property alias source: panelWindow.searchingText
+            function setSearchingText(text) {
+                searchWidget.setSearchingText(text);
+                searchWidget.focusFirstItem();
+            }
+
+            Column {
+                id: columnLayout
+                opacity: panelWindow.shown ? 1 : 0
+                scale: panelWindow.shown ? 1 : 0.96
+                transformOrigin: Item.Top
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Appearance.animation.elementMoveFast.duration
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Appearance.animation.elementMoveFast.duration
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    }
+                }
+                anchors {
+                    horizontalCenter: parent.horizontalCenter
+                    top: parent.top
+                }
+                spacing: -8
+
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Escape) {
+                        GlobalStates.overviewOpen = false;
+                    }
+                }
+
+                SearchWidget {
+                    id: searchWidget
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    Synchronizer on searchingText {
+                        property alias source: panelWindow.searchingText
+                    }
                 }
             }
         }
@@ -117,7 +174,12 @@ Scope {
         }
         overviewScope.dontAutoCancelSearch = true;
         LauncherSearch.query = "";
-        panelWindow.setSearchingText(Config.options.search.prefix.clipboard);
+        const prefix = Config.options.search.prefix.clipboard;
+        if (overviewLoader.item) {
+            overviewLoader.item.setSearchingText(prefix);
+        } else {
+            overviewScope.pendingSearchText = prefix;
+        }
         GlobalStates.overviewOpen = true;
     }
 
