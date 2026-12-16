@@ -38,7 +38,7 @@ check_shell() {
 
 for c in Hyprland hyprctl hypridle hyprlock qs foot fish starship cliphist grim slurp \
          wl-copy wl-paste matugen jq tesseract wf-recorder brightnessctl btop gray \
-         hex snowhush zen-browser; do
+         hex snowhush zen-browser wtype uvx; do
     check "command $c" command -v "$c"
 done
 
