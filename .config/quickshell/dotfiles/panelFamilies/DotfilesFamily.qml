@@ -16,7 +16,6 @@ import qs.modules.dotfiles.regionSelector
 import qs.modules.dotfiles.screenCorners
 import qs.modules.dotfiles.sessionScreen
 import qs.modules.dotfiles.sidebarRight
-import qs.modules.dotfiles.overlay
 import qs.modules.dotfiles.wallpaperSelector
 
 Scope {
@@ -27,7 +26,6 @@ Scope {
     PanelLoader { component: MediaControls {} }
     PanelLoader { component: NotificationPopup {} }
     PanelLoader { component: OnScreenDisplay {} }
-    PanelLoader { component: Overlay {} }
     PanelLoader { component: Overview {} }
     PanelLoader { component: Polkit {} }
     PanelLoader { component: RegionSelector {} }

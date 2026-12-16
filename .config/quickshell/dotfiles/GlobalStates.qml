@@ -14,7 +14,6 @@ Singleton {
     property bool sidebarRightOpen: false
     property bool osdBrightnessOpen: false
     property bool osdVolumeOpen: false
-    property bool overlayOpen: false
     property bool cheatsheetOpen: false
     property bool overviewOpen: false
     property bool regionSelectorOpen: false
