@@ -5,6 +5,7 @@ import Quickshell.Services.UPower
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.common.models.hyprland
 import qs.modules.common.widgets
 
 Item { // Bar content region
@@ -14,6 +15,12 @@ Item { // Bar content region
     // The media item only exists while a player is present
     readonly property bool hasMedia: MprisController.activePlayer != null
     property real useShortenedForm: (Appearance.sizes.barHellaShortenScreenWidthThreshold >= screen?.width) ? 2 : (Appearance.sizes.barShortenScreenWidthThreshold >= screen?.width) ? 1 : 0
+
+    HyprlandConfigOption {
+        id: gameModeAnimationsOpt
+        key: "animations:enabled"
+    }
+    readonly property bool gameMode: !gameModeAnimationsOpt.value
 
     // Background shadow
     Loader {
@@ -32,7 +39,7 @@ Item { // Bar content region
             margins: Appearance.sizes.hyprlandGapsOut
         }
         color: Config.options.bar.showBackground ? Appearance.colors.colLayer0 : "transparent"
-        radius: Appearance.rounding.windowRounding
+        radius: root.gameMode ? 0 : Appearance.rounding.windowRounding
         border.width: 1
         border.color: Appearance.colors.colLayer0Border
     }
