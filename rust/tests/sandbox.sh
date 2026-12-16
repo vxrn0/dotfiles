@@ -5,7 +5,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RUST_DIR="$(cd "$HERE/.." && pwd)"
-REPO="$(cd "$RUST_DIR/../.." && pwd)"
+REPO="$(cd "$RUST_DIR/.." && pwd)"
 COLORS_REPO="$REPO/.config/quickshell/dotfiles/scripts/colors"
 BIN="${DOTS_THEME_BIN:-$RUST_DIR/target/release/dots-theme}"
 REAL_HOME="${HOME:-}"
@@ -119,7 +119,7 @@ seed_tree() {
     mkdir -p "$HOME_DIR/.config" "$HOME_DIR/.local/state" "$HOME_DIR/.cache" "$ROOT/runtime"
     mkdir -p "$HOME_DIR/.config/dotfiles"
     jq '.appearance.wallpaperTheming.enableTerminal = false' \
-        "$REPO/extras/dotfiles-config.json" \
+        "$REPO/.config/dotfiles/config.default.json" \
         | sed "s|@HOME@|$HOME_DIR|g" \
         > "$HOME_DIR/.config/dotfiles/config.json"
 

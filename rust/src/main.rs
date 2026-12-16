@@ -514,7 +514,15 @@ fn pick_wallpaper(paths: &Paths) -> Result<Option<String>, String> {
         ));
     }
 
-    let mut command = if command_exists("kdialog") {
+    let mut command = if command_exists("zenity") {
+        let mut command = Command::new("zenity");
+        command
+            .env("GDK_DEBUG", "portals")
+            .arg("--file-selection")
+            .arg("--title=Choose wallpaper")
+            .arg(format!("--filename={}/", directory.display()));
+        command
+    } else if command_exists("kdialog") {
         let mut command = Command::new("kdialog");
         command
             .arg("--getopenfilename")
@@ -523,12 +531,7 @@ fn pick_wallpaper(paths: &Paths) -> Result<Option<String>, String> {
             .arg("Choose wallpaper");
         command
     } else {
-        let mut command = Command::new("zenity");
-        command
-            .arg("--file-selection")
-            .arg("--title=Choose wallpaper")
-            .arg(format!("--filename={}/", directory.display()));
-        command
+        return Err("neither zenity nor kdialog is installed".to_string());
     };
     command.current_dir(&directory);
     let output = command
