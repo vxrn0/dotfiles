@@ -17,7 +17,7 @@ Three agents work here. Stay inside your zone.
 - `chore` — small cross-cutting fixes while the other two are busy: README cosmetics, CI, package
   list cleanups.
 
-Every commit has the same author, so put the zone in the subject (`hypr:`, `pilot:`, `bar:`,
+Every commit has the same author, so put the zone in the subject (`hypr:`, `bar:`,
 `packages:`, `docs:`). That is the only way to tell the three apart in `git log`.
 
 ## Layout
@@ -49,9 +49,13 @@ Every commit has the same author, so put the zone in the subject (`hypr:`, `pilo
 
 ## Extras that need a manual step
 
-- The Codex CLI is the engine behind the Pilot panel; `scripts/ai/codex-run.py`
-  translates its events. `monaco-editor` comes from `extras/install.sh`; the editor also needs
-  `npm install -g monaco-editor`.
+- `monaco-editor` comes from `extras/install.sh`; the editor also needs `npm install -g monaco-editor`.
+- `hex` (`hex-bin` from AUR) needs `systemctl --user enable --now hex.service` and the
+  `nemotron_3_5_asr` model; `hyprland/scripts/hex-sync-layout.sh` syncs its language with the
+  active Hyprland keyboard layout.
+- `snowhush` is started from `hyprland/execs.lua` with config in `.config/snowhush/settings`.
+- `hypruse` (Hyprland computer-use MCP) runs via `uvx hypruse` (`~/.gemini/config/mcp_config.json`,
+  with `HYPRUSE_CLIPBOARD=1`), using `grim`, `wtype`, and `wl-clipboard`.
 - `hyprland/scripts/build-dynamic-cursors.sh` rebuilds the cursor plugin.
   `hyprland/scripts/ensure-dynamic-cursors.sh` loads it at login and rebuilds it first when
   Hyprland was updated, because the ABI check rejects the old build.

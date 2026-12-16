@@ -17,7 +17,7 @@ Three agents work here. Stay inside your zone.
 - `chore` — small cross-cutting fixes while the other two are busy: README cosmetics, CI, package
   list cleanups.
 
-Every commit has the same author, so put the zone in the subject (`hypr:`, `pilot:`, `bar:`,
+Every commit has the same author, so put the zone in the subject (`hypr:`, `bar:`,
 `packages:`, `docs:`). That is the only way to tell the three apart in `git log`.
 
 ## Detail
