@@ -48,3 +48,10 @@ user_pref("browser.ai.control.smartWindow", false);
 user_pref("browser.tabs.groups.smart.enabled", false);
 
 user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
+
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+user_pref("zen.tabs.vertical.right-side", true);
+user_pref("zen.view.compact.enable-at-startup", true);
+user_pref("zen.view.grey-out-inactive-windows", false);
+user_pref("zen.glance.activation-modifiers", "alt");
+user_pref("zen.welcome-screen.seen", true);
