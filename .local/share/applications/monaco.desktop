@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+NoDisplay=true
+Name=Monaco
+Comment=Edit files in Monaco
+Exec=@HOME@/.local/bin/monaco %f
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;
+MimeType=text/plain;application/json;
+StartupNotify=false
