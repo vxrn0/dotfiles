@@ -6,7 +6,7 @@
 set -u
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo=$(cd "$here/../../../.." && pwd)
+repo=$(cd "$here/../../.." && pwd)
 scripts="$repo/.config/quickshell/dotfiles/scripts/thumbnails"
 python_reference="$scripts/thumbgen.py"
 magick_reference="$scripts/generate-thumbnails-magick.sh"
