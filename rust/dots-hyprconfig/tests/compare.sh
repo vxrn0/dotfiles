@@ -4,7 +4,7 @@
 set -u
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo=$(cd "$here/../../../.." && pwd)
+repo=$(cd "$here/../../.." && pwd)
 reference="$repo/.config/quickshell/dotfiles/scripts/hyprland/hyprconfigurator.py"
 binary="${DOTS_HYPRCONFIG:-$here/../target/release/dots-hyprconfig}"
 [ -x "$binary" ] || binary="$here/../target/debug/dots-hyprconfig"
