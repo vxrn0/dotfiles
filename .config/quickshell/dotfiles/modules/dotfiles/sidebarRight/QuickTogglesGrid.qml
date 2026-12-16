@@ -49,13 +49,10 @@ Item {
                 rippleDuration: Appearance.animation.elementMoveFast.duration
                 colBackground: Appearance.colors.colLayer2
                 colBackgroundHover: Appearance.colors.colLayer2Hover
-                // Toggled state only changes tone, never hue: neutral surfaces only
-                colBackgroundToggled: Appearance.colors.colLayer3
-                colBackgroundToggledHover: Appearance.colors.colLayer3Hover
-                // The default ripple is colLayer1Active, 85% toward the foreground: on a
-                // layer-2 tile that reads as a white flash. Keep it in the tile's own tone.
+                colBackgroundToggled: Appearance.colors.colPrimary
+                colBackgroundToggledHover: Appearance.colors.colPrimaryHover
                 colRipple: Appearance.colors.colLayer2Active
-                colRippleToggled: Appearance.colors.colLayer3Active
+                colRippleToggled: Appearance.colors.colPrimaryActive
                 toggled: modelData.toggled
                 onClicked: modelData.mainAction()
                 altAction: () => {
@@ -75,7 +72,7 @@ Item {
                         text: tile.modelData.icon
                         iconSize: 22
                         fill: 1
-                        color: tile.toggled ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer2
+                        color: tile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
                     }
                     StyledText {
                         Layout.fillWidth: true
@@ -83,7 +80,7 @@ Item {
                         text: tile.modelData.name
                         elide: Text.ElideRight
                         font.pixelSize: Appearance.font.pixelSize.small
-                        color: Appearance.colors.colOnLayer2
+                        color: tile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
                     }
                 }
             }

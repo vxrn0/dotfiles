@@ -34,13 +34,19 @@ Singleton {
 
     property string networkName: ""
     property int networkStrength
-    property string materialSymbol: root.ethernet
-        ? "lan"
-        : (root.wifiEnabled && root.wifiStatus === "connected")
-            ? "wifi"
-            : (root.wifiStatus === "connecting" || root.wifiStatus === "disconnected")
-                ? "wifi_find"
-                : "wifi_off"
+    property string materialSymbol: {
+        if (root.ethernet) return "lan";
+        if (root.wifiEnabled && root.wifiStatus === "connected") {
+            const strength = root.active?.strength ?? 0;
+            if (strength > 83) return "wifi";
+            if (strength > 60) return "network_wifi_3_bar";
+            if (strength > 30) return "network_wifi_2_bar";
+            return "network_wifi_1_bar";
+        }
+        return (root.wifiStatus === "connecting" || root.wifiStatus === "disconnected")
+            ? "wifi_find"
+            : "wifi_off";
+    }
 
     // Control
     function enableWifi(enabled = true): void {
