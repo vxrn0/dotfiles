@@ -3,7 +3,7 @@
 set -u
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo=$(cd "$here/../../../.." && pwd)
+repo=$(cd "$here/../../.." && pwd)
 reference="$repo/.config/quickshell/dotfiles/scripts/clipboard/prune.sh"
 binary="${DOTS_PRUNE:-$here/../target/release/dots-prune}"
 [ -x "$binary" ] || binary="$here/../target/debug/dots-prune"
