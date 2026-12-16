@@ -14,3 +14,6 @@ hl.env("XDG_MENU_PREFIX", "plasma-")
 -- adw-gtk3-dark). This used to be "kde", which needed plasma-integration and a
 -- kdeglobals file nothing regenerated; the gtk3 plugin ships with qt6-base.
 hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
+
+hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Classic")
+hl.env("HYPRCURSOR_SIZE", "24")

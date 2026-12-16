@@ -25,6 +25,7 @@ sed -i \
     -e 's/conf(NS("shake:limit"), *0\.0f/conf(NS("shake:limit"),            3.0f/' \
     -e 's/conf(NS("shake:timeout"), *2000/conf(NS("shake:timeout"),          900/' \
     -e 's/conf(NS("hyprcursor:nearest"), *1/conf(NS("hyprcursor:nearest"),     0/' \
+    -e 's/conf(NS("hyprcursor:resolution"), *-1/conf(NS("hyprcursor:resolution"),  96/' \
     src/config/ConfigManager.cpp
 
 make all -j"$(nproc)" >/dev/null
