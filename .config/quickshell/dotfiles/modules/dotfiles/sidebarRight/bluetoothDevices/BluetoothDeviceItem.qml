@@ -23,7 +23,9 @@ DialogListItem {
 
     contentItem: ColumnLayout {
         anchors {
-            fill: parent
+            top: parent.top
+            left: parent.left
+            right: parent.right
             topMargin: root.verticalPadding
             leftMargin: root.horizontalPadding
             rightMargin: root.horizontalPadding
@@ -37,7 +39,7 @@ DialogListItem {
             MaterialSymbol {
                 iconSize: Appearance.font.pixelSize.larger
                 text: Icons.getBluetoothDeviceMaterialSymbol(root.device?.icon || "")
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.device?.connected ? Appearance.colors.colPrimary : Appearance.colors.colOnSurfaceVariant
             }
 
             ColumnLayout {
@@ -45,7 +47,8 @@ DialogListItem {
                 Layout.fillWidth: true
                 StyledText {
                     Layout.fillWidth: true
-                    color: Appearance.colors.colOnSurfaceVariant
+                    color: Appearance.colors.colOnSurface
+                    font.weight: Font.Medium
                     elide: Text.ElideRight
                     text: root.device?.name || Translation.tr("Unknown device")
                     textFormat: Text.PlainText
@@ -54,7 +57,7 @@ DialogListItem {
                     visible: (root.device?.connected || root.device?.paired) ?? false
                     Layout.fillWidth: true
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
+                    color: root.device?.connected ? Appearance.colors.colPrimary : Appearance.colors.colOnSurfaceVariant
                     elide: Text.ElideRight
                     text: {
                         if (!root.device?.paired) return "";
@@ -69,7 +72,7 @@ DialogListItem {
             MaterialSymbol {
                 text: "keyboard_arrow_down"
                 iconSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colOnLayer3
+                color: Appearance.colors.colOnSurfaceVariant
                 rotation: root.expanded ? 180 : 0
                 Behavior on rotation {
                     animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
@@ -79,7 +82,8 @@ DialogListItem {
 
         RowLayout {
             visible: root.expanded
-            Layout.topMargin: 8
+            Layout.topMargin: 10
+            spacing: 8
             Item {
                 Layout.fillWidth: true
             }
@@ -110,9 +114,6 @@ DialogListItem {
                     }
                 }
             }
-        }
-        Item {
-            Layout.fillHeight: true
         }
     }
 }

@@ -15,10 +15,23 @@ import Quickshell.Hyprland
 
 WindowDialog {
     id: root
-    backgroundHeight: 600
 
-    WindowDialogTitle {
-        text: Translation.tr("Bluetooth devices")
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 12
+
+        WindowDialogTitle {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            text: Translation.tr("Bluetooth devices")
+        }
+
+        DialogButton {
+            Layout.alignment: Qt.AlignVCenter
+            tonal: true
+            buttonText: Translation.tr("Done")
+            onClicked: root.dismiss()
+        }
     }
     WindowDialogSeparator {
         visible: !(Bluetooth.defaultAdapter?.discovering ?? false)
@@ -26,21 +39,17 @@ WindowDialog {
     StyledIndeterminateProgressBar {
         visible: Bluetooth.defaultAdapter?.discovering ?? false
         Layout.fillWidth: true
-        Layout.topMargin: -8
-        Layout.bottomMargin: -8
-        Layout.leftMargin: -Appearance.rounding.large
-        Layout.rightMargin: -Appearance.rounding.large
     }
     StyledListView {
+        id: deviceListView
         Layout.fillHeight: true
         Layout.fillWidth: true
-        Layout.topMargin: -15
-        Layout.bottomMargin: -16
-        Layout.leftMargin: -Appearance.rounding.large
-        Layout.rightMargin: -Appearance.rounding.large
+        implicitHeight: count > 0 ? Math.min(360, contentHeight + topMargin + bottomMargin) : 140
 
         clip: true
-        spacing: 0
+        topMargin: 2
+        bottomMargin: 2
+        spacing: 4
         animateAppearance: false
 
         model: ScriptModel {
@@ -54,24 +63,12 @@ WindowDialog {
                 right: parent?.right
             }
         }
-    }
-    WindowDialogSeparator {}
-    WindowDialogButtonRow {
-        DialogButton {
-            buttonText: Translation.tr("Details")
-            onClicked: {
-                Quickshell.execDetached(["bash", "-c", `${Config.options.apps.bluetooth}`]);
-                GlobalStates.sidebarRightOpen = false;
-            }
-        }
 
-        Item {
-            Layout.fillWidth: true
-        }
-
-        DialogButton {
-            buttonText: Translation.tr("Done")
-            onClicked: root.dismiss()
+        PagePlaceholder {
+            icon: "bluetooth_searching"
+            title: Translation.tr("No devices found")
+            shown: deviceListView.count === 0
+            shape: MaterialShape.Shape.Cookie7Sided
         }
     }
 }

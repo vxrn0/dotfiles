@@ -9,10 +9,23 @@ import Quickshell
 
 WindowDialog {
     id: root
-    backgroundHeight: 600
 
-    WindowDialogTitle {
-        text: Translation.tr("Connect to Wi-Fi")
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 12
+
+        WindowDialogTitle {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            text: Translation.tr("Connect to Wi-Fi")
+        }
+
+        DialogButton {
+            Layout.alignment: Qt.AlignVCenter
+            tonal: true
+            buttonText: Translation.tr("Done")
+            onClicked: root.dismiss()
+        }
     }
     WindowDialogSeparator {
         visible: !Network.wifiScanning
@@ -20,21 +33,18 @@ WindowDialog {
     StyledIndeterminateProgressBar {
         visible: Network.wifiScanning
         Layout.fillWidth: true
-        Layout.topMargin: -8
-        Layout.bottomMargin: -8
-        Layout.leftMargin: -Appearance.rounding.large
-        Layout.rightMargin: -Appearance.rounding.large
     }
-    ListView {
+    StyledListView {
+        id: wifiListView
         Layout.fillHeight: true
         Layout.fillWidth: true
-        Layout.topMargin: -15
-        Layout.bottomMargin: -16
-        Layout.leftMargin: -Appearance.rounding.large
-        Layout.rightMargin: -Appearance.rounding.large
+        implicitHeight: count > 0 ? Math.min(360, contentHeight + topMargin + bottomMargin) : 140
 
         clip: true
-        spacing: 0
+        topMargin: 2
+        bottomMargin: 2
+        spacing: 4
+        animateAppearance: false
 
         model: ScriptModel {
             values: Network.friendlyWifiNetworks
@@ -44,24 +54,12 @@ WindowDialog {
             wifiNetwork: modelData
             width: ListView.view.width
         }
-    }
-    WindowDialogSeparator {}
-    WindowDialogButtonRow {
-        DialogButton {
-            buttonText: Translation.tr("Details")
-            onClicked: {
-                Quickshell.execDetached(["bash", "-c", `${Network.ethernet ? Config.options.apps.networkEthernet : Config.options.apps.network}`]);
-                GlobalStates.sidebarRightOpen = false;
-            }
-        }
 
-        Item {
-            Layout.fillWidth: true
-        }
-
-        DialogButton {
-            buttonText: Translation.tr("Done")
-            onClicked: root.dismiss()
+        PagePlaceholder {
+            icon: "wifi_find"
+            title: Translation.tr("No networks found")
+            shown: wifiListView.count === 0
+            shape: MaterialShape.Shape.Cookie7Sided
         }
     }
 }

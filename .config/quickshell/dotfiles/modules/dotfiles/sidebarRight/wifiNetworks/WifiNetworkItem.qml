@@ -18,9 +18,10 @@ DialogListItem {
 
     contentItem: ColumnLayout {
         anchors {
-            fill: parent
+            top: parent.top
+            left: parent.left
+            right: parent.right
             topMargin: root.verticalPadding
-            bottomMargin: root.verticalPadding
             leftMargin: root.horizontalPadding
             rightMargin: root.horizontalPadding
         }
@@ -33,11 +34,12 @@ DialogListItem {
                 iconSize: Appearance.font.pixelSize.larger
                 property int strength: root.wifiNetwork?.strength ?? 0
                 text: strength > 80 ? "wifi" : strength > 60 ? "network_wifi_3_bar" : strength > 40 ? "network_wifi_2_bar" : "network_wifi_1_bar"
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.wifiNetwork?.active ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
             }
             StyledText {
                 Layout.fillWidth: true
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.wifiNetwork?.active ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+                font.weight: Font.Medium
                 elide: Text.ElideRight
                 text: root.wifiNetwork?.ssid ?? Translation.tr("Unknown")
                 textFormat: Text.PlainText
@@ -46,7 +48,7 @@ DialogListItem {
                 visible: (root.wifiNetwork?.isSecure || root.wifiNetwork?.active) ?? false
                 text: root.wifiNetwork?.active ? "check" : Network.wifiConnectTarget === root.wifiNetwork ? "settings_ethernet" : "lock"
                 iconSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.wifiNetwork?.active ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
             }
         }
 
@@ -110,10 +112,6 @@ DialogListItem {
                     }
                 }
             }
-        }
-
-        Item {
-            Layout.fillHeight: true
         }
     }
 }
