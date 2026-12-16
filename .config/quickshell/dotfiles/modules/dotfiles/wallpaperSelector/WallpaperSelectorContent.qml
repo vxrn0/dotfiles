@@ -380,17 +380,6 @@ MouseArea {
 
                             IconToolbarButton {
                                 implicitWidth: height
-                                onClicked: {
-                                    Wallpapers.randomFromCurrentFolder();
-                                }
-                                text: "ifl"
-                                StyledToolTip {
-                                    text: Translation.tr("Pick random from this folder")
-                                }
-                            }
-
-                            IconToolbarButton {
-                                implicitWidth: height
                                 onClicked: root.useDarkMode = !root.useDarkMode
                                 text: root.useDarkMode ? "dark_mode" : "light_mode"
                                 StyledToolTip {
