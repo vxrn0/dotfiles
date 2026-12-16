@@ -78,7 +78,7 @@ hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd("killall ydotool qs quickshell; qs -
 --##! Utilities
 --# Screenshot, Record, OCR, Color picker, Clipboard history
 -- Binds never reach the input hook above, so these cancel the Super tap themselves.
-for _, key in ipairs({ "SUPER + SHIFT + S", "SUPER + SHIFT + A", "SUPER + SHIFT + X", "SUPER + SHIFT + R" }) do
+for _, key in ipairs({ "SUPER + SHIFT + S", "SUPER + SHIFT + A", "SUPER + SHIFT + X", "SUPER + SHIFT + R", "SUPER + SHIFT + BackSpace" }) do
     hl.bind(key, superUsed)
 end
 hl.bind("SUPER + SHIFT + S", hl.dsp.global("quickshell:regionScreenshot"), { description = "Utilities: Screen snip" })
@@ -92,6 +92,9 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a -z -n"),
 --# Voice dictation
 hl.bind("ALT + Space", hl.dsp.exec_cmd("hex dictation toggle"),
     { description = "Utilities: Toggle voice dictation" })
+--# Hypruse emergency stop
+hl.bind("SUPER + SHIFT + BackSpace", hl.dsp.exec_cmd("uvx hypruse stop"),
+    { description = "Utilities: Stop hypruse MCP server" })
 --# Recording stuff
 hl.bind("SUPER + SHIFT + R", hl.dsp.global("quickshell:regionRecordWithSound"),
     { locked = true, description = "Utilities: Record region (with sound)" })
