@@ -107,23 +107,38 @@ Item {
                 id: overflowPopup
                 hoverTarget: trayOverflowButton
                 active: root.trayOverflowOpen && root.unpinnedItems.length > 0
+                contentMargin: 8
 
                 GridLayout {
                     id: trayOverflowLayout
                     anchors.centerIn: parent
-                    columns: Math.ceil(Math.sqrt(root.unpinnedItems.length))
-                    columnSpacing: 10
-                    rowSpacing: 10
+                    columns: root.unpinnedItems.length <= 4 ? Math.max(1, root.unpinnedItems.length) : Math.ceil(Math.sqrt(root.unpinnedItems.length))
+                    columnSpacing: 4
+                    rowSpacing: 4
 
                     Repeater {
                         model: root.unpinnedItems
 
-                        delegate: SysTrayItem {
+                        delegate: Rectangle {
+                            id: overflowTile
                             required property SystemTrayItem modelData
-                            item: modelData
-                            Layout.alignment: Qt.AlignCenter
-                            onMenuClosed: root.releaseFocus();
-                            onMenuOpened: (qsWindow) => root.setExtraWindowAndGrabFocus(qsWindow);
+                            implicitWidth: 34
+                            implicitHeight: 34
+                            radius: Appearance.rounding.small
+                            color: tileItem.containsMouse ? Appearance.colors.colLayer3Hover : Appearance.m3colors.m3surfaceContainerHigh
+
+                            Behavior on color {
+                                animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+                            }
+
+                            SysTrayItem {
+                                id: tileItem
+                                anchors.centerIn: parent
+                                item: overflowTile.modelData
+                                inOverflow: true
+                                onMenuClosed: root.releaseFocus();
+                                onMenuOpened: (qsWindow) => root.setExtraWindowAndGrabFocus(qsWindow);
+                            }
                         }
                     }
                 }

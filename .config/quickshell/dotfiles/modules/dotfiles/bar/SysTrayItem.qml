@@ -12,6 +12,7 @@ import qs.modules.common.functions
 MouseArea {
     id: root
     required property SystemTrayItem item
+    property bool inOverflow: false
     property bool targetMenuOpen: false
 
     signal menuOpened(qsWindow: var)
@@ -50,6 +51,7 @@ MouseArea {
             Component.onCompleted: this.open();
             trayItemMenuHandle: root.item.menu
             trayItemId: root.item.id
+            topOffset: root.inOverflow ? 0 : 12
             anchor {
                 window: root.QsWindow.window
                 item: root
