@@ -1,0 +1,10 @@
+[Unit]
+Description=Prune clipboard history every three days
+
+[Timer]
+# Days 1, 4, 7, ... of each month. Persistent catches up after downtime.
+OnCalendar=*-*-01/3 04:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
