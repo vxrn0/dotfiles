@@ -46,3 +46,5 @@ user_pref("browser.smartwindow.aitab.enabled", false);
 user_pref("browser.ai.control.smartTabGroups", false);
 user_pref("browser.ai.control.smartWindow", false);
 user_pref("browser.tabs.groups.smart.enabled", false);
+
+user_pref("widget.use-xdg-desktop-portal.file-picker", 1);

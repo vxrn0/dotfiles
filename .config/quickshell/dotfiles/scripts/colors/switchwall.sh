@@ -472,7 +472,7 @@ main() {
         if command -v kdialog >/dev/null 2>&1; then
             imgpath="$(kdialog --getopenfilename . --title 'Choose wallpaper')"
         else
-            imgpath="$(zenity --file-selection --title='Choose wallpaper' --filename="$PWD/")"
+            imgpath="$(GDK_DEBUG=portals zenity --file-selection --title='Choose wallpaper' --filename="$PWD/")"
         fi
     fi
 

@@ -125,6 +125,7 @@ wl-clipboard
 wofi
 wpa_supplicant
 wtype
+xdg-desktop-portal-gnome
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-wlr
 xdg-utils
