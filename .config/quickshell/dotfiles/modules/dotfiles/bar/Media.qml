@@ -51,6 +51,7 @@ Item {
                 id: art
                 anchors.fill: parent
                 fillMode: Image.PreserveAspectCrop
+                cache: false
                 source: root.artUrl.startsWith("/") ? "file://" + root.artUrl : root.artUrl
                 layer.enabled: true
                 layer.effect: OpacityMask {

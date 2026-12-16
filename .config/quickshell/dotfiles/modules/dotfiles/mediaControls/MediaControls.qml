@@ -91,8 +91,10 @@ Scope {
         id: mediaControlsLoader
         active: GlobalStates.mediaControlsOpen
         onActiveChanged: {
-            if (!mediaControlsLoader.active && root.realPlayers.length === 0) {
-                GlobalStates.mediaControlsOpen = false;
+            if (!mediaControlsLoader.active) {
+                if (root.realPlayers.length === 0)
+                    GlobalStates.mediaControlsOpen = false;
+                Qt.callLater(gc);
             }
         }
 
@@ -193,8 +195,8 @@ Scope {
                     Rectangle {
                         id: placeholderBackground
                         anchors.centerIn: parent
-                        color: Appearance.colors.colLayer0
-                        radius: root.popupRounding
+                        color: Appearance.colors.colBackgroundSurfaceContainer
+                        radius: Appearance.rounding.normal
                         property real padding: 20
                         implicitWidth: placeholderLayout.implicitWidth + padding * 2
                         implicitHeight: placeholderLayout.implicitHeight + padding * 2

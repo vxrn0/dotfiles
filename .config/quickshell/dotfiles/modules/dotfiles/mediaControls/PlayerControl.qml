@@ -9,36 +9,28 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Mpris
 
 Item { // Player instance
     id: root
     required property MprisPlayer player
-    property var artUrl: player?.trackArtUrl
-    // Some players send an empty art URL mid-track (#3580); keep the last real one.
+    property string trackKey: ""
+    // Some players send an empty art URL mid-track (#3580); keep the last real one per track.
     property string lastArtUrl: ""
+    property string activeRequestKey: ""
     property string lastGoodArtPath: "" // stays until the next cover is ready
-    property string artDownloadLocation: Directories.coverArt
-    property string artFileName: Qt.md5(root.lastArtUrl)
-    property string artFilePath: `${artDownloadLocation}/${artFileName}`
-    property color artDominantColor: ColorUtils.mix((colorQuantizer?.colors[0] ?? Appearance.colors.colPrimary), Appearance.colors.colPrimaryContainer, 0.8) || Appearance.m3colors.m3secondaryContainer
-    property bool downloaded: false
+    readonly property color artDominantColor: root.displayedArtFilePath.length > 0
+        ? (ColorUtils.mix((colorQuantizer?.colors[0] ?? Appearance.colors.colPrimary), Appearance.colors.colPrimaryContainer, 0.8) || Appearance.m3colors.m3secondaryContainer)
+        : Appearance.m3colors.m3secondaryContainer
     property real radius
     // Some streams report a bogus length (YouTube sends ~2^63 ns); treat it as unknown.
     readonly property real length: (root.player?.length > 0 && root.player.length < 86400)
         ? root.player.length : 0
 
-    onArtUrlChanged: {
-        if (root.artUrl && root.artUrl.length > 0)
-            root.lastArtUrl = root.artUrl;
-    }
-
     readonly property bool artIsLocalFile: root.lastArtUrl.startsWith("file://") || root.lastArtUrl.startsWith("/")
-    // Cached copy wins over the direct path: Firefox hands out file:///tmp/...
-    // covers and deletes them seconds later, so showing the temp file directly
-    // is exactly the "cover for less than a second" bug.
-    property string displayedArtFilePath: root.lastGoodArtPath.length > 0
+    // Cached copy wins over the direct path: Firefox hands out temp files and
+    // deletes them seconds later, so showing the temp file directly loses the cover.
+    readonly property string displayedArtFilePath: root.lastGoodArtPath.length > 0
         ? root.lastGoodArtPath
         : (root.artIsLocalFile
             ? (root.lastArtUrl.startsWith("/") ? "file://" + root.lastArtUrl : root.lastArtUrl)
@@ -54,6 +46,73 @@ Item { // Player instance
         root.displayPosition = Math.max(0, root.player?.position ?? 0);
     }
 
+    function syncCover() {
+        const p = root.player;
+        const rawTitle = p?.trackTitle ?? "";
+        const rawArtist = p?.trackArtist ?? "";
+        const rawAlbum = p?.trackAlbum ?? "";
+        const currentTrackKey = `${rawTitle}\0${rawArtist}\0${rawAlbum}`;
+        const isNewTrack = currentTrackKey !== root.trackKey;
+        const currentArt = p?.trackArtUrl ?? "";
+
+        if (isNewTrack) {
+            root.trackKey = currentTrackKey;
+            root.lastArtUrl = currentArt;
+            root.activeRequestKey = "";
+            if (currentArt === "")
+                root.lastGoodArtPath = "";
+        } else if (currentArt !== "") {
+            root.lastArtUrl = currentArt;
+        }
+
+        if (root.lastArtUrl !== "") {
+            fallbackTimer.stop();
+            root.activeRequestKey = root.lastArtUrl;
+            const cached = MprisController.requestArt(root.lastArtUrl);
+            if (cached !== "") {
+                root.lastGoodArtPath = cached;
+            } else if (isNewTrack) {
+                root.lastGoodArtPath = "";
+            }
+            return;
+        }
+
+        if (p && rawTitle !== "" && (rawArtist !== "" || rawAlbum !== "")) {
+            const metaKey = MprisController.metaKeyFor(rawTitle, rawArtist, rawAlbum);
+            root.activeRequestKey = metaKey;
+            const cachedMeta = MprisController.cachedArtMap[metaKey] ?? "";
+            if (cachedMeta !== "") {
+                fallbackTimer.stop();
+                root.lastGoodArtPath = cachedMeta;
+            } else {
+                fallbackTimer.restart();
+            }
+        } else {
+            fallbackTimer.stop();
+            root.activeRequestKey = "";
+            root.lastGoodArtPath = "";
+        }
+    }
+
+    Timer {
+        id: fallbackTimer
+        interval: 600
+        repeat: false
+        onTriggered: {
+            const p = root.player;
+            if (!p || (p.trackArtUrl ?? "") !== "")
+                return;
+            const title = p.trackTitle ?? "";
+            const artist = p.trackArtist ?? "";
+            const album = p.trackAlbum ?? "";
+            if (title === "" || (artist === "" && album === ""))
+                return;
+            const cached = MprisController.requestMetadataArt(title, artist, album);
+            if (cached !== "" && root.activeRequestKey === MprisController.metaKeyFor(title, artist, album))
+                root.lastGoodArtPath = cached;
+        }
+    }
+
     Timer {
         running: (root.player?.isPlaying ?? false) && !root.seeking
         interval: 100
@@ -65,48 +124,27 @@ Item { // Player instance
         target: root.player
         function onPositionChanged() { root.syncPosition() }
         function onIsPlayingChanged() { root.syncPosition() }
-        // New track: drop the previous cover so a track without art does not keep
-        // showing it. A mid-track empty artUrl does not change the track, so the
-        // #3580 guard (keep lastArtUrl) still holds.
+        function onReady() { root.syncCover() }
         function onTrackChanged() {
-            root.lastGoodArtPath = "";
+            root.syncCover();
             root.syncPosition();
+        }
+        function onPostTrackChanged() { root.syncCover() }
+        function onTrackTitleChanged() { root.syncCover() }
+        function onTrackArtUrlChanged() { root.syncCover() }
+    }
+
+    Connections {
+        target: MprisController
+        function onArtReady(requestKey, fileUrl) {
+            if (requestKey === root.activeRequestKey)
+                root.lastGoodArtPath = fileUrl;
         }
     }
 
     Component.onCompleted: {
-        if (root.artUrl)
-            root.lastArtUrl = root.artUrl;
+        root.syncCover();
         root.syncPosition();
-    }
-
-    onArtFilePathChanged: {
-        if (root.lastArtUrl.length == 0) {
-            root.artDominantColor = Appearance.m3colors.m3secondaryContainer
-            return;
-        }
-        // Cache every cover, including local files: a file:// URL can be a temp
-        // file the player deletes right after emitting it.
-
-        // Binding does not work in Process
-        coverArtDownloader.targetFile = root.lastArtUrl
-        coverArtDownloader.artFilePath = root.artFilePath
-        root.downloaded = false
-        coverArtDownloader.running = true
-    }
-
-    Process { // Cover art downloader
-        id: coverArtDownloader
-        property string targetFile: root.lastArtUrl
-        property string artFilePath: root.artFilePath
-        // Quote the URL: it comes from the player and could break the shell command.
-        command: [ "bash", "-c", `[ -f "$2" ] || { if [[ "$1" == file://* ]]; then cp -f "\${1#file://}" "$2"; else curl -4 -sSL "$1" -o "$2"; fi; }`, "--", targetFile, artFilePath ]
-        onExited: (exitCode, exitStatus) => {
-            root.downloaded = exitCode === 0
-            // Keep the previous cover on screen until the new file is really there.
-            if (exitCode === 0)
-                root.lastGoodArtPath = Qt.resolvedUrl(root.artFilePath)
-        }
     }
 
     ColorQuantizer {

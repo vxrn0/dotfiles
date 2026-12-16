@@ -23,35 +23,130 @@ Singleton {
 
 	property bool __reverse: false;
 
-	property var activeTrack;
+	property var activeTrack: ({
+		uniqueId: 0,
+		artUrl: "",
+		rawArtUrl: "",
+		artRequestKey: "",
+		rawTitle: "",
+		rawArtist: "",
+		rawAlbum: "",
+		title: "",
+		artist: "",
+		album: "",
+	});
 
-	// Players like Firefox hand out a temp file and delete it seconds later; copy it
-	// to the same cache the media panel uses, so the bar keeps the cover.
+	readonly property string coverScriptPath: `${Directories.scriptPath}/images/fetch-cover.py`
+	property var cachedArtMap: ({})
+	property var failedLookupMap: ({})
+	property var artQueue: []
+	property var activeArtJob: null
+
+	signal artReady(string requestKey, string fileUrl)
+	signal artFailed(string requestKey)
+
+	function metaKeyFor(title, artist, album) {
+		return `meta:${artist ?? ""}\0${album ?? ""}\0${title ?? ""}`;
+	}
+
+	function pumpArtQueue() {
+		if (artCacher.running || root.artQueue.length === 0)
+			return;
+		const next = root.artQueue.shift();
+		root.activeArtJob = next;
+		artCacher.command = next.args;
+		artCacher.running = true;
+	}
+
+	function enqueueArtJob(key, target, args) {
+		if (root.activeArtJob?.key === key || root.artQueue.some(j => j.key === key))
+			return;
+		root.artQueue.push({ key: key, target: target, args: args });
+		root.pumpArtQueue();
+	}
+
+	// Cache every cover locally: players like Firefox delete temp files right after
+	// emitting them, and HTTP covers may fail Qt's direct loader or rate-limit.
+	function requestArt(src) {
+		if (!src || src.length === 0)
+			return "";
+		if (src.includes(Directories.coverArt))
+			return src.startsWith("/") ? "file://" + src : src;
+		const target = Directories.coverArt + "/" + Qt.md5(src);
+		enqueueArtJob(src, target, ["python3", root.coverScriptPath, "--url", src, "--target", target]);
+		return root.cachedArtMap[src] ?? "";
+	}
+
+	function requestMetadataArt(title, artist, album) {
+		if (!title || (!artist && !album))
+			return "";
+		const key = metaKeyFor(title, artist, album);
+		if (root.cachedArtMap[key])
+			return root.cachedArtMap[key];
+		const lastFail = root.failedLookupMap[key];
+		if (lastFail && (Date.now() - lastFail) < 300000)
+			return "";
+		const target = Directories.coverArt + "/meta_" + Qt.md5(key);
+		enqueueArtJob(key, target, [
+			"python3", root.coverScriptPath, "--lookup",
+			"--title", title ?? "",
+			"--artist", artist ?? "",
+			"--album", album ?? "",
+			"--target", target,
+		]);
+		return "";
+	}
+
 	Process {
 		id: artCacher
-		property string source: ""
-		property string target: ""
-		property string pending: ""
 		onExited: (exitCode, exitStatus) => {
-			if (exitCode === 0 && root.activeTrack?.artUrl === artCacher.source)
-				root.activeTrack = Object.assign({}, root.activeTrack, { artUrl: "file://" + artCacher.target });
-			if (artCacher.pending !== "") {
-				const next = artCacher.pending;
-				artCacher.pending = "";
-				root.cacheArt(next);
+			const job = root.activeArtJob;
+			root.activeArtJob = null;
+			if (job) {
+				if (exitCode === 0) {
+					const fileUrl = "file://" + job.target;
+					const nextMap = Object.assign({}, root.cachedArtMap);
+					nextMap[job.key] = fileUrl;
+					const keys = Object.keys(nextMap);
+					if (keys.length > 32)
+						delete nextMap[keys[0]];
+					root.cachedArtMap = nextMap;
+					if (root.activeTrack?.artRequestKey === job.key)
+						root.activeTrack = Object.assign({}, root.activeTrack, { artUrl: fileUrl });
+					root.artReady(job.key, fileUrl);
+				} else {
+					if (job.key.startsWith("meta:")) {
+						const nextFail = Object.assign({}, root.failedLookupMap);
+						nextFail[job.key] = Date.now();
+						const fKeys = Object.keys(nextFail);
+						if (fKeys.length > 32)
+							delete nextFail[fKeys[0]];
+						root.failedLookupMap = nextFail;
+					}
+					root.artFailed(job.key);
+				}
 			}
+			root.pumpArtQueue();
 		}
 	}
 
-	function cacheArt(src) {
-		if (artCacher.running) {
-			artCacher.pending = src;
-			return;
+	Timer {
+		id: fallbackLookupTimer
+		interval: 600
+		repeat: false
+		onTriggered: {
+			const p = root.activePlayer;
+			if (!p || (p.trackArtUrl ?? "") !== "")
+				return;
+			const title = p.trackTitle ?? "";
+			const artist = p.trackArtist ?? "";
+			const album = p.trackAlbum ?? "";
+			if (title === "" || (artist === "" && album === ""))
+				return;
+			const cached = root.requestMetadataArt(title, artist, album);
+			if (cached !== "" && root.activeTrack?.artRequestKey === root.metaKeyFor(title, artist, album))
+				root.activeTrack = Object.assign({}, root.activeTrack, { artUrl: cached });
 		}
-		artCacher.source = src;
-		artCacher.target = Directories.coverArt + "/" + Qt.md5(src);
-		artCacher.command = ["bash", "-c", `[ -f "$2" ] || cp -f "\${1#file://}" "$2"`, "--", src, artCacher.target];
-		artCacher.running = true;
 	}
 
 	readonly property bool hasActivePlasmaIntegration: Mpris.players.values.some(
@@ -108,7 +203,15 @@ Singleton {
 	Connections {
 		target: activePlayer
 
+		function onReady() {
+			root.updateTrack();
+		}
+
 		function onPostTrackChanged() {
+			root.updateTrack();
+		}
+
+		function onTrackTitleChanged() {
 			root.updateTrack();
 		}
 
@@ -116,38 +219,92 @@ Singleton {
 			// Some players (and Cantata) briefly send an empty art URL after a cover
 			// update; ignore those so the previous cover stays on screen instead of
 			// disappearing (#3580).
-			if (!root.activePlayer?.trackArtUrl)
+			const newUrl = root.activePlayer?.trackArtUrl ?? "";
+			if (!newUrl)
 				return;
-			if (root.activePlayer.uniqueId == root.activeTrack.uniqueId && root.activePlayer.trackArtUrl != root.activeTrack.artUrl) {
+			if (newUrl !== root.activeTrack?.rawArtUrl) {
 				// cantata likes to send cover updates *BEFORE* updating the track info.
 				// as such, art url changes shouldn't be able to break the reverse animation
 				const r = root.__reverse;
 				root.updateTrack();
 				root.__reverse = r;
-
 			}
 		}
 	}
 
+	Component.onCompleted: this.updateTrack();
 	onActivePlayerChanged: this.updateTrack();
 
 	function updateTrack() {
-		//console.log(`update: ${this.activePlayer?.trackTitle ?? ""} : ${this.activePlayer?.trackArtists}`)
+		const p = this.activePlayer;
+		const rawTitle = p?.trackTitle ?? "";
+		const rawArtist = p?.trackArtist ?? "";
+		const rawAlbum = p?.trackAlbum ?? "";
+		const newArtUrl = p?.trackArtUrl ?? "";
+		const uid = p?.uniqueId ?? 0;
+
+		const sameTrack = this.activeTrack
+			&& uid === this.activeTrack.uniqueId
+			&& rawTitle === this.activeTrack.rawTitle
+			&& rawArtist === this.activeTrack.rawArtist
+			&& rawAlbum === this.activeTrack.rawAlbum;
+
 		// Keep the last known cover when a player sends an empty art URL mid-track (#3580).
-		const newArtUrl = this.activePlayer?.trackArtUrl ?? "";
-		const sameTrack = this.activeTrack && this.activePlayer?.uniqueId === this.activeTrack.uniqueId;
-		const artUrl = newArtUrl !== "" ? newArtUrl : (sameTrack ? (this.activeTrack.artUrl ?? "") : "");
-		if ((artUrl.startsWith("file://") || artUrl.startsWith("/")) && !artUrl.includes(Directories.coverArt))
-			this.cacheArt(artUrl);
+		let effectiveRawArt = newArtUrl;
+		if (effectiveRawArt === "" && sameTrack)
+			effectiveRawArt = this.activeTrack.rawArtUrl ?? "";
+
+		let displayArt = "";
+		let requestKey = "";
+
+		if (effectiveRawArt !== "") {
+			fallbackLookupTimer.stop();
+			requestKey = effectiveRawArt;
+			const cached = this.requestArt(effectiveRawArt);
+			if (cached !== "") {
+				displayArt = cached;
+			} else if (effectiveRawArt.startsWith("file://") || effectiveRawArt.startsWith("/")) {
+				displayArt = effectiveRawArt.startsWith("/") ? "file://" + effectiveRawArt : effectiveRawArt;
+			} else if (sameTrack && this.activeTrack.artUrl) {
+				displayArt = this.activeTrack.artUrl;
+			}
+		} else if (sameTrack && this.activeTrack.artUrl) {
+			displayArt = this.activeTrack.artUrl;
+			requestKey = this.activeTrack.artRequestKey;
+		} else if (p && rawTitle !== "" && (rawArtist !== "" || rawAlbum !== "")) {
+			const metaKey = this.metaKeyFor(rawTitle, rawArtist, rawAlbum);
+			requestKey = metaKey;
+			const cachedMeta = this.cachedArtMap[metaKey] ?? "";
+			if (cachedMeta !== "") {
+				fallbackLookupTimer.stop();
+				displayArt = cachedMeta;
+			} else {
+				fallbackLookupTimer.restart();
+			}
+		} else {
+			fallbackLookupTimer.stop();
+		}
+
+		const changed = !sameTrack
+			|| displayArt !== this.activeTrack.artUrl
+			|| effectiveRawArt !== this.activeTrack.rawArtUrl
+			|| requestKey !== this.activeTrack.artRequestKey;
+
 		this.activeTrack = {
-			uniqueId: this.activePlayer?.uniqueId ?? 0,
-			artUrl: artUrl,
-			title: this.activePlayer?.trackTitle || Translation.tr("Unknown Title"),
-			artist: this.activePlayer?.trackArtist || Translation.tr("Unknown Artist"),
-			album: this.activePlayer?.trackAlbum || Translation.tr("Unknown Album"),
+			uniqueId: uid,
+			artUrl: displayArt,
+			rawArtUrl: effectiveRawArt,
+			artRequestKey: requestKey,
+			rawTitle: rawTitle,
+			rawArtist: rawArtist,
+			rawAlbum: rawAlbum,
+			title: rawTitle || Translation.tr("Unknown Title"),
+			artist: rawArtist || Translation.tr("Unknown Artist"),
+			album: rawAlbum || Translation.tr("Unknown Album"),
 		};
 
-		this.trackChanged(__reverse);
+		if (!sameTrack || changed)
+			this.trackChanged(__reverse);
 		this.__reverse = false;
 	}
 
