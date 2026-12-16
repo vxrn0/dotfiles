@@ -3,7 +3,7 @@
 set -u
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo=$(cd "$here/../../../.." && pwd)
+repo=$(cd "$here/../../.." && pwd)
 scripts="$repo/.config/quickshell/dotfiles/scripts/keyring"
 unlock_ref="$scripts/unlock.sh"
 check_ref="$scripts/is_unlocked.sh"
