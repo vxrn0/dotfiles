@@ -7,8 +7,8 @@ RippleButton {
     id: root
     property bool active: false
 
-    horizontalPadding: Appearance.rounding.large
-    verticalPadding: 12
+    horizontalPadding: 14
+    verticalPadding: 10
 
     clip: true
     pointingHandCursor: !active    
@@ -18,8 +18,8 @@ RippleButton {
         animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
     }
 
-    colBackground: ColorUtils.transparentize(Appearance.colors.colLayer3)
-    colBackgroundHover: active ? colBackground : Appearance.colors.colLayer3Hover
-    colRipple: Appearance.colors.colLayer3Active
-    buttonRadius: 0
+    colBackground: active ? Appearance.colors.colSecondaryContainer : ColorUtils.transparentize(Appearance.colors.colLayer3)
+    colBackgroundHover: active ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer3Hover
+    colRipple: active ? Appearance.colors.colSecondaryContainerActive : Appearance.colors.colLayer3Active
+    buttonRadius: Appearance.rounding.small
 }

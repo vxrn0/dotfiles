@@ -10,9 +10,10 @@ Rectangle {
 
     property bool show: false
     default property alias contentData: contentColumn.data
-    property real backgroundHeight: dialogBackground.implicitHeight
+    property real maxBackgroundHeight: root.height > 0 ? Math.max(240, root.height - 48) : 600
+    property real backgroundHeight: Math.min(contentColumn.implicitHeight + dialogBackground.dialogPadding * 2, maxBackgroundHeight)
     property real backgroundWidth: 350
-    property real backgroundAnimationMovementDistance: 60
+    property real backgroundAnimationMovementDistance: 40
     
     signal dismiss()
     Keys.onPressed: (event) => {
@@ -30,7 +31,6 @@ Rectangle {
 
     onShowChanged: {
         dialogBackgroundHeightAnimation.easing.bezierCurve = (show ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.emphasizedAccel)
-        dialogBackground.implicitHeight = show ? backgroundHeight : 0
     }
 
     radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
@@ -42,16 +42,26 @@ Rectangle {
         onPressed: root.dismiss()
     }
 
+    StyledRectangularShadow {
+        target: dialogBackground
+        opacity: root.show ? 1 : 0
+        Behavior on opacity {
+            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+        }
+    }
+
     Rectangle {
         id: dialogBackground
+        readonly property real dialogPadding: 20
         anchors.horizontalCenter: parent.horizontalCenter
         radius: Appearance.rounding.large
-        color: Appearance.m3colors.m3surfaceContainerHigh // Use opaque version of layer3
+        color: Appearance.m3colors.m3surfaceContainerHigh
+        clip: true
         
         property real targetY: root.height / 2 - root.backgroundHeight / 2
         y: root.show ? targetY : (targetY - root.backgroundAnimationMovementDistance)
         implicitWidth: root.backgroundWidth
-        implicitHeight: contentColumn.implicitHeight + dialogBackground.radius * 2
+        implicitHeight: root.show ? root.backgroundHeight : 0
         Behavior on implicitHeight {
             NumberAnimation {
                 id: dialogBackgroundHeightAnimation
@@ -77,10 +87,13 @@ Rectangle {
         ColumnLayout {
             id: contentColumn
             anchors {
-                fill: parent
-                margins: dialogBackground.radius
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                margins: dialogBackground.dialogPadding
             }
-            spacing: 16
+            height: Math.max(0, dialogBackground.height - dialogBackground.dialogPadding * 2)
+            spacing: 12
             opacity: root.show ? 1 : 0
             Behavior on opacity {
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)

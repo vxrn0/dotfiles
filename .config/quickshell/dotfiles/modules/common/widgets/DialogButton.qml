@@ -10,16 +10,17 @@ RippleButton {
     id: root
 
     property string buttonText
-    padding: 14
-    implicitHeight: 36
+    property bool tonal: false
+    padding: 16
+    implicitHeight: 38
     implicitWidth: buttonTextWidget.implicitWidth + padding * 2
     buttonRadius: Appearance?.rounding.full ?? 9999
 
-    property color colEnabled: Appearance?.colors.colPrimary ?? "#65558F"
+    property color colEnabled: tonal ? (Appearance?.colors.colOnSecondaryContainer ?? "#FFFFFF") : (Appearance?.colors.colPrimary ?? "#65558F")
     property color colDisabled: Appearance?.m3colors.m3outline ?? "#8D8C96"
-    colBackground: ColorUtils.transparentize(Appearance.colors.colLayer3)
-    colBackgroundHover: Appearance.colors.colLayer3Hover
-    colRipple: Appearance.colors.colLayer3Active
+    colBackground: tonal ? Appearance.colors.colSecondaryContainer : ColorUtils.transparentize(Appearance.colors.colLayer3)
+    colBackgroundHover: tonal ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer3Hover
+    colRipple: tonal ? Appearance.colors.colSecondaryContainerActive : Appearance.colors.colLayer3Active
     property alias colText: buttonTextWidget.color
 
     contentItem: StyledText {
@@ -29,7 +30,9 @@ RippleButton {
         anchors.rightMargin: root.padding
         text: buttonText
         horizontalAlignment: Text.AlignHCenter
-        font.pixelSize: Appearance?.font.pixelSize.small ?? 12
+        verticalAlignment: Text.AlignVCenter
+        font.pixelSize: Appearance?.font.pixelSize.small ?? 15
+        font.weight: Font.Medium
         color: root.enabled ? root.colEnabled : root.colDisabled
 
         Behavior on color {
