@@ -13,7 +13,7 @@
           "--headless",
           "--isolated",
           "--caps=vision",
-          "--idle-timeout=300000",
+          "--idle-timeout=60000",
           "--no-webmcp"
         ],
         "timeout": 120000
