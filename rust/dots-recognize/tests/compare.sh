@@ -4,7 +4,7 @@
 set -u
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo=$(cd "$here/../../../.." && pwd)
+repo=$(cd "$here/../../.." && pwd)
 reference="$repo/.config/quickshell/dotfiles/scripts/musicRecognition/recognize-music.sh"
 binary="${DOTS_RECOGNIZE:-$here/../target/release/dots-recognize}"
 [ -x "$binary" ] || binary="$here/../target/debug/dots-recognize"
