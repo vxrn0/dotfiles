@@ -4,7 +4,7 @@
 set -u
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo=$(cd "$here/../../../.." && pwd)
+repo=$(cd "$here/../../.." && pwd)
 colors_dir="$repo/.config/quickshell/dotfiles/scripts/colors"
 reference="$colors_dir/generate_colors_material.py"
 scheme_reference="$colors_dir/scheme_for_image.py"
