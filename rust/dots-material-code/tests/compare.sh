@@ -4,7 +4,7 @@
 set -u
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo=$(cd "$here/../../../.." && pwd)
+repo=$(cd "$here/../../.." && pwd)
 reference="$repo/.config/quickshell/dotfiles/scripts/colors/code/material-code-set-color.sh"
 binary="${DOTS_MATERIAL_CODE:-$here/../target/release/dots-material-code}"
 [ -x "$binary" ] || binary="$here/../target/debug/dots-material-code"
