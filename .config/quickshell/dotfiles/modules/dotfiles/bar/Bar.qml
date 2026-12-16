@@ -54,9 +54,9 @@ Scope {
                 property bool mustShow: hoverRegion.containsMouse || superShow
                 exclusionMode: ExclusionMode.Ignore
                 exclusiveZone: (Config?.options.bar.autoHide.enable && (!mustShow || !Config?.options.bar.autoHide.pushWindows)) ? 0 :
-                    Appearance.sizes.baseBarHeight + Appearance.sizes.hyprlandGapsOut
+                    Appearance.sizes.baseBarHeight + (barContent.gameMode ? 0 : Appearance.sizes.hyprlandGapsOut)
                 WlrLayershell.namespace: "quickshell:bar"
-                implicitHeight: Appearance.sizes.barHeight + Appearance.rounding.screenRounding
+                implicitHeight: (barContent.gameMode ? Appearance.sizes.baseBarHeight : Appearance.sizes.barHeight) + Appearance.rounding.screenRounding
                 mask: Region {
                     item: hoverMaskRegion
                 }
@@ -103,7 +103,7 @@ Scope {
                     BarContent {
                         id: barContent
                         
-                        implicitHeight: Appearance.sizes.barHeight
+                        implicitHeight: barContent.gameMode ? Appearance.sizes.baseBarHeight : Appearance.sizes.barHeight
                         anchors {
                             right: parent.right
                             left: parent.left

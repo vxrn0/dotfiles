@@ -20,7 +20,7 @@ Item { // Bar content region
         id: gameModeAnimationsOpt
         key: "animations:enabled"
     }
-    readonly property bool gameMode: !gameModeAnimationsOpt.value
+    readonly property bool gameMode: gameModeAnimationsOpt.value === false
 
     // Background shadow
     Loader {
@@ -36,7 +36,7 @@ Item { // Bar content region
         id: barBackground
         anchors {
             fill: parent
-            margins: Appearance.sizes.hyprlandGapsOut
+            margins: root.gameMode ? 0 : Appearance.sizes.hyprlandGapsOut
         }
         color: Config.options.bar.showBackground ? Appearance.colors.colLayer0 : "transparent"
         radius: root.gameMode ? 0 : Appearance.rounding.windowRounding
