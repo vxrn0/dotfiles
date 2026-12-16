@@ -26,10 +26,23 @@ Singleton {
         triggeredOnStart: true
         onTriggered: Quickshell.execDetached(["bash", `${Directories.scriptPath}/clipboard/prune.sh`])
     }
-    readonly property var preparedEntries: entries.map(a => ({
-        name: Fuzzy.prepare(`${a.replace(/^\s*\S+\s+/, "")}`),
-        entry: a
-    }))
+    property var _preparedCache: null
+    onEntriesChanged: _preparedCache = null
+
+    function clearPreparedCache() {
+        _preparedCache = null;
+    }
+
+    function ensurePrepared() {
+        if (_preparedCache === null) {
+            _preparedCache = entries.map(a => ({
+                name: Fuzzy.prepare(`${a.replace(/^\s*\S+\s+/, "")}`),
+                entry: a
+            }));
+        }
+        return _preparedCache;
+    }
+
     function fuzzyQuery(search: string): var {
         if (search.trim() === "") {
             return entries;
@@ -44,7 +57,7 @@ Singleton {
                 .map(item => item.entry)
         }
 
-        return Fuzzy.go(search, preparedEntries, {
+        return Fuzzy.go(search, ensurePrepared(), {
             all: true,
             key: "name"
         }).map(r => {

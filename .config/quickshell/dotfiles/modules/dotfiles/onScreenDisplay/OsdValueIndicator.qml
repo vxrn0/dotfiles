@@ -31,7 +31,7 @@ Item {
             margins: Appearance.sizes.elevationMargin
         }
         radius: Appearance.rounding.full
-        color: Appearance.colors.colLayer0
+        color: Appearance.colors.colBackgroundSurfaceContainer
 
         implicitWidth: valueRow.implicitWidth
         implicitHeight: valueRow.implicitHeight
@@ -55,7 +55,7 @@ Item {
                         centerIn: parent
                         alignWhenCentered: !root.rotateIcon
                     }
-                    color: Appearance.colors.colOnLayer0
+                    color: Appearance.colors.colOnSurface
                     renderType: Text.QtRendering
 
                     text: root.icon
@@ -81,14 +81,14 @@ Item {
                     Layout.rightMargin: valueProgressBar.height / 2 // Align text with progressbar radius curve's left end
 
                     StyledText {
-                        color: Appearance.colors.colOnLayer0
+                        color: Appearance.colors.colOnSurface
                         font.pixelSize: Appearance.font.pixelSize.small
                         Layout.fillWidth: true
                         text: root.name
                     }
 
                     StyledText {
-                        color: Appearance.colors.colOnLayer0
+                        color: Appearance.colors.colOnSurface
                         font.pixelSize: Appearance.font.pixelSize.small
                         Layout.fillWidth: false
                         text: Math.round(root.value * 100)

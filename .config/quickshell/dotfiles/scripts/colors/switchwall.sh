@@ -468,11 +468,11 @@ main() {
     # Only prompt for wallpaper if not using --color and not using --noswitch and no imgpath set
     if [[ -z "$imgpath" && -z "$color_flag" && -z "$noswitch_flag" ]]; then
         cd "$(xdg-user-dir PICTURES)/Wallpapers/showcase" 2>/dev/null || cd "$HOME/extra" 2>/dev/null || cd "$HOME" || return 1
-        # kdialog is not installed everywhere; zenity ships with the desktop already.
-        if command -v kdialog >/dev/null 2>&1; then
-            imgpath="$(kdialog --getopenfilename . --title 'Choose wallpaper')"
-        else
+        # Prefer portal-backed zenity so xdg-desktop-portal-gnome opens Nautilus.
+        if command -v zenity >/dev/null 2>&1; then
             imgpath="$(GDK_DEBUG=portals zenity --file-selection --title='Choose wallpaper' --filename="$PWD/")"
+        elif command -v kdialog >/dev/null 2>&1; then
+            imgpath="$(kdialog --getopenfilename . --title 'Choose wallpaper')"
         fi
     fi
 

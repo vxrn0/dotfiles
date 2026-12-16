@@ -86,7 +86,6 @@ Item {
         }
 
         WindowDialogButtonRow {
-            Layout.bottomMargin: 10 // I honestly don't know why this is necessary
             Item {
                 Layout.fillWidth: true
             }
@@ -95,6 +94,7 @@ Item {
                 onClicked: PolkitService.cancel();
             }
             DialogButton {
+                tonal: true
                 enabled: PolkitService.interactionAvailable
                 buttonText: Translation.tr("OK")
                 onClicked: root.submit();
