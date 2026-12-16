@@ -6,26 +6,51 @@ import QtQuick.Layouts
 
 StyledPopup {
     id: root
-    
+
     ColumnLayout {
         id: columnLayout
         anchors.centerIn: parent
-        spacing: 4
+        spacing: 8
 
-        // Header
-        StyledPopupHeaderRow {
-            icon: "battery_android_full"
-            label: Translation.tr("Battery")
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+
+            StyledPopupHeaderRow {
+                icon: "battery_android_full"
+                label: Translation.tr("Battery")
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            StyledText {
+                text: `${Math.round(Battery.percentage * 100)}%`
+                font {
+                    pixelSize: Appearance.font.pixelSize.smallie
+                    weight: Font.DemiBold
+                    features: ["tnum"]
+                }
+                color: Appearance.colors.colPrimary
+            }
+        }
+
+        StyledProgressBar {
+            Layout.fillWidth: true
+            valueBarWidth: 160
+            value: Battery.percentage
         }
 
         StyledPopupValueRow {
+            Layout.fillWidth: true
             visible: {
                 let timeValue = Battery.isCharging ? Battery.timeToFull : Battery.timeToEmpty;
                 let power = Battery.energyRate;
                 return !(Battery.chargeState == 4 || timeValue <= 0 || power <= 0.01);
             }
             icon: "schedule"
-            label: Battery.isCharging ? Translation.tr("Time to full:") : Translation.tr("Time to empty:")
+            label: Battery.isCharging ? Translation.tr("Time to full") : Translation.tr("Time to empty")
             value: {
                 function formatTime(seconds) {
                     var h = Math.floor(seconds / 3600);
@@ -43,15 +68,16 @@ StyledPopup {
         }
 
         StyledPopupValueRow {
-            visible:  !(Battery.chargeState != 4 && Battery.energyRate == 0)
+            Layout.fillWidth: true
+            visible: !(Battery.chargeState != 4 && Battery.energyRate == 0)
             icon: "bolt"
             label: {
                 if (Battery.chargeState == 4) {
                     return Translation.tr("Fully charged");
                 } else if (Battery.chargeState == 1) {
-                    return Translation.tr("Charging:");
+                    return Translation.tr("Charging");
                 } else {
-                    return Translation.tr("Discharging:");
+                    return Translation.tr("Discharging");
                 }
             }
             value: {
@@ -64,8 +90,9 @@ StyledPopup {
         }
 
         StyledPopupValueRow {
+            Layout.fillWidth: true
             icon: "heart_check"
-            label: Translation.tr("Health:")
+            label: Translation.tr("Health")
             value: `${(Battery.health).toFixed(1)}%`
         }
     }
