@@ -19,13 +19,18 @@ Item {
         }
     }
 
+    property bool ready: false
     property real initScale: Config.options.overlay.openingZoomAnimation ? 1.08 : 1.000001
-    scale: initScale
-    Component.onCompleted: {
-        scale = 1
-    }
+    scale: (ready && (GlobalStates.overlayOpen || OverlayContext.hasPinnedWidgets)) ? 1 : initScale
+    opacity: (ready && (GlobalStates.overlayOpen || OverlayContext.hasPinnedWidgets)) ? 1 : 0
+    Component.onCompleted: ready = true
     Behavior on scale {
-        animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
+        animation: (GlobalStates.overlayOpen
+            ? Appearance.animation.elementMoveEnter
+            : Appearance.animation.elementMoveFast).numberAnimation.createObject(this)
+    }
+    Behavior on opacity {
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
 
     Rectangle {
@@ -33,7 +38,7 @@ Item {
         anchors.fill: parent
         color: Appearance.colors.colScrim
         visible: Config.options.overlay.darkenScreen && opacity > 0
-        opacity: (GlobalStates.overlayOpen && root.scale !== initScale) ? 1 : 0
+        opacity: GlobalStates.overlayOpen ? 1 : 0
         Behavior on opacity {
             animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
         }

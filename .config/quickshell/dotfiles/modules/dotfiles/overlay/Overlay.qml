@@ -17,9 +17,30 @@ Scope {
         Region {}
     }
     
+    property bool keepOpen: false
+
+    Timer {
+        id: closingTimer
+        interval: Appearance.animation.elementMoveFast.duration
+        onTriggered: root.keepOpen = false
+    }
+
+    Connections {
+        target: GlobalStates
+        function onOverlayOpenChanged() {
+            if (GlobalStates.overlayOpen) {
+                closingTimer.stop();
+                root.keepOpen = false;
+            } else {
+                root.keepOpen = true;
+                closingTimer.restart();
+            }
+        }
+    }
+
     Loader {
         id: overlayLoader
-        active: GlobalStates.overlayOpen || OverlayContext.hasPinnedWidgets
+        active: GlobalStates.overlayOpen || OverlayContext.hasPinnedWidgets || root.keepOpen
         sourceComponent: PanelWindow {
             id: overlayWindow
             exclusionMode: ExclusionMode.Ignore
