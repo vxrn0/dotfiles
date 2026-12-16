@@ -44,4 +44,8 @@ if [ -n "$ADDR" ]; then
 fi
 
 [ -n "$ENC" ] && URL="$URL/?file=$ENC"
-setsid -f flatpak run app.zen_browser.zen "$URL" >/dev/null 2>&1
+if command -v zen-browser >/dev/null 2>&1; then
+  setsid -f zen-browser "$URL" >/dev/null 2>&1
+else
+  setsid -f flatpak run app.zen_browser.zen "$URL" >/dev/null 2>&1
+fi

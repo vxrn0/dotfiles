@@ -1,46 +1,38 @@
 <!doctype html>
 <meta charset="utf-8">
-<link rel="icon" href="data:,">
+<link id="favicon" rel="icon" type="image/svg+xml" href="/favicon.svg">
 <title>monaco</title>
 <style>
-  :root { --bg: #1e1e1e; --panel: #252526; --border: #333; --fg: #ccc; --muted: #858585; }
+  :root {
+    --bg: #1e1e1e; --panel: #252526; --panel-hover: #37373d; --border: #333;
+    --fg: #ccc; --muted: #858585; --dim: #555; --accent: #7f9dd6;
+    --input-bg: #2d2d30; --input-border: #007acc; --added: #2ea043; --removed: #f85149;
+  }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg);
     font: 12px/1.4 system-ui, sans-serif; }
   body { display: flex; flex-direction: column; }
   header { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px;
     background: var(--panel); border-bottom: 1px solid var(--border); user-select: none; }
-  header .branch { color: #7f9dd6; font-weight: 600; }
+  header .branch { color: var(--accent); font-weight: 600; }
   header .name { color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header button { background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; padding: 2px 6px; border-radius: 3px; }
-  header button:hover { background: #37373d; color: #fff; }
+  header button:hover { background: var(--panel-hover); color: var(--fg); }
   main { flex: 1; display: flex; min-height: 0; }
-  aside { width: 240px; background: var(--panel); border-right: 1px solid var(--border); overflow: auto; flex: none; }
-  aside[hidden] { display: none; }
-  aside .f { display: flex; gap: 6px; padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden; }
-  aside .f:hover { background: #37373d; }
-  aside .f.cur { background: #094771; }
-  aside .c { width: 12px; flex: none; text-align: center; font-weight: 700; }
-  aside .p { color: var(--muted); overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
-  aside .f.cur .p { color: #fff; }
-  aside .empty { padding: 8px; color: var(--muted); }
   #c { flex: 1; min-width: 0; position: relative; }
-  #splash { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #555; }
+  #splash { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); }
   #ask { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); z-index: 10; }
-  #ask input { width: 520px; padding: 6px 8px; background: #2d2d30; color: #eee; border: 1px solid #007acc;
+  #ask input { width: 520px; padding: 6px 8px; background: var(--input-bg); color: var(--fg); border: 1px solid var(--input-border);
     border-radius: 4px; font: 13px ui-monospace, monospace; outline: none; box-shadow: 0 4px 16px #0008; }
-  .git-added { background: #2ea043; width: 3px !important; margin-left: 4px; }
-  .git-removed { background: #f85149; width: 3px !important; margin-left: 4px; }
-  .m-M { color: #e2c08d } .m-A { color: #73c991 } .m-D { color: #f85149 } .m-\? { color: #858585 } .m-R { color: #73c991 }
+  .git-added { background: var(--added); width: 3px !important; margin-left: 4px; }
+  .git-removed { background: var(--removed); width: 3px !important; margin-left: 4px; }
 </style>
 
 <header>
-  <button id="toggle" title="Toggle sidebar (Ctrl+B)">☰</button>
   <span class="branch" id="branch"></span>
   <span class="name" id="name"></span>
   <button id="open" title="Open file (Ctrl+O)">Open…</button>
 </header>
 <main>
-  <aside id="side" hidden></aside>
   <div id="c"><div id="splash">monaco…</div></div>
 </main>
 <div id="ask" hidden><input id="path" placeholder="/path/to/file" spellcheck="false"></div>
@@ -52,10 +44,131 @@
 
   let file = new URLSearchParams(location.search).get("file") || "";
   let editor, model, deco, repo = null, dirty = false;
+  let themeColors = null, themeMtime = -1;
   const $ = (id) => document.getElementById(id);
+  let userHome = "";
+  const homeReady = fetch("/api/home").then(r => r.json()).then(d => { userHome = d.home || ""; }).catch(() => {});
 
   const title = () => (document.title = "monaco" + (file ? ": " + file.split("/").pop() : "") + (dirty ? " ●" : ""));
   const lang = (p) => LANGS[(p.split(".").pop() || "").toLowerCase()] || "plaintext";
+
+  const isLight = (hex) => {
+    const s = hex.replace("#", "");
+    const r = parseInt(s.slice(0, 2), 16), g = parseInt(s.slice(2, 4), 16), b = parseInt(s.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
+  };
+  const alpha = (hex, a) => hex.slice(0, 7) + Math.round(a * 255).toString(16).padStart(2, "0");
+  const tok = (hex) => hex.replace(/^#/, "");
+
+  function applyCssColors(c) {
+    const s = document.documentElement.style;
+    const vars = {
+      "--bg": c.surface,
+      "--panel": c.surface_container,
+      "--panel-hover": c.surface_container_high,
+      "--border": c.outline_variant,
+      "--fg": c.on_surface,
+      "--muted": c.on_surface_variant,
+      "--dim": c.outline,
+      "--accent": c.primary,
+      "--input-bg": c.surface_container_high,
+      "--input-border": c.primary,
+      "--added": c.tertiary,
+      "--removed": c.error,
+    };
+    for (const [k, v] of Object.entries(vars)) if (v) s.setProperty(k, v);
+  }
+
+  function applyMonacoTheme(c) {
+    if (!window.monaco || !c) return "vs-dark";
+    const bg = c.surface || "#1e1e1e";
+    monaco.editor.defineTheme("matugen", {
+      base: isLight(bg) ? "vs" : "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "", foreground: tok(c.on_surface), background: tok(bg) },
+        { token: "comment", foreground: tok(c.outline), fontStyle: "italic" },
+        { token: "keyword", foreground: tok(c.primary) },
+        { token: "operator", foreground: tok(c.on_surface_variant) },
+        { token: "delimiter", foreground: tok(c.on_surface_variant) },
+        { token: "string", foreground: tok(c.tertiary) },
+        { token: "string.key.json", foreground: tok(c.primary) },
+        { token: "string.value.json", foreground: tok(c.tertiary) },
+        { token: "number", foreground: tok(c.on_tertiary_container) },
+        { token: "constant", foreground: tok(c.on_tertiary_container) },
+        { token: "regexp", foreground: tok(c.tertiary) },
+        { token: "type", foreground: tok(c.secondary) },
+        { token: "class", foreground: tok(c.secondary) },
+        { token: "namespace", foreground: tok(c.secondary) },
+        { token: "function", foreground: tok(c.on_primary_container) },
+        { token: "tag", foreground: tok(c.primary) },
+        { token: "attribute.name", foreground: tok(c.secondary) },
+        { token: "attribute.value", foreground: tok(c.tertiary) },
+        { token: "metatag", foreground: tok(c.primary) },
+        { token: "invalid", foreground: tok(c.error) },
+      ],
+      colors: {
+        "editor.background": bg,
+        "editor.foreground": c.on_surface,
+        "editorLineNumber.foreground": c.outline,
+        "editorLineNumber.activeForeground": c.primary,
+        "editorCursor.foreground": c.primary,
+        "editor.selectionBackground": alpha(c.primary, 0.25),
+        "editor.inactiveSelectionBackground": alpha(c.primary, 0.14),
+        "editor.selectionHighlightBackground": alpha(c.secondary, 0.18),
+        "editor.wordHighlightBackground": alpha(c.secondary, 0.18),
+        "editor.wordHighlightStrongBackground": alpha(c.primary, 0.24),
+        "editor.findMatchBackground": alpha(c.tertiary, 0.35),
+        "editor.findMatchHighlightBackground": alpha(c.tertiary, 0.18),
+        "editor.lineHighlightBackground": alpha(c.surface_container_highest, 0.4),
+        "editorGutter.background": bg,
+        "editorIndentGuide.background1": alpha(c.outline_variant, 0.45),
+        "editorIndentGuide.activeBackground1": c.outline,
+        "editorBracketMatch.background": alpha(c.primary, 0.22),
+        "editorBracketMatch.border": c.primary,
+        "editorWidget.background": c.surface_container,
+        "editorWidget.foreground": c.on_surface,
+        "editorWidget.border": c.outline_variant,
+        "editorSuggestWidget.background": c.surface_container,
+        "editorSuggestWidget.border": c.outline_variant,
+        "editorSuggestWidget.foreground": c.on_surface,
+        "editorSuggestWidget.selectedBackground": c.primary_container,
+        "editorSuggestWidget.selectedForeground": c.on_primary_container,
+        "editorSuggestWidget.highlightForeground": c.primary,
+        "editorHoverWidget.background": c.surface_container,
+        "editorHoverWidget.border": c.outline_variant,
+        "input.background": c.surface_container_high,
+        "input.foreground": c.on_surface,
+        "input.border": c.outline_variant,
+        "focusBorder": c.primary,
+        "list.hoverBackground": c.surface_container_high,
+        "list.activeSelectionBackground": c.primary_container,
+        "list.activeSelectionForeground": c.on_primary_container,
+        "scrollbarSlider.background": alpha(c.outline, 0.25),
+        "scrollbarSlider.hoverBackground": alpha(c.outline, 0.45),
+        "scrollbarSlider.activeBackground": alpha(c.primary, 0.55),
+        "minimap.background": bg,
+        "editorOverviewRuler.border": c.outline_variant,
+      },
+    });
+    monaco.editor.setTheme("matugen");
+    return "matugen";
+  }
+
+  async function refreshTheme() {
+    try {
+      const { colors, mtimeMs } = await (await fetch("/api/theme")).json();
+      if (!colors || mtimeMs === themeMtime) return;
+      const changed = themeMtime !== -1;
+      themeMtime = mtimeMs;
+      themeColors = colors;
+      applyCssColors(colors);
+      if (window.monaco) applyMonacoTheme(colors);
+      if (changed) $("favicon").href = "/favicon.svg?v=" + Math.round(mtimeMs);
+    } catch {}
+  }
+
+  const initialTheme = refreshTheme();
 
   async function open(path) {
     const r = await fetch("/api/file?path=" + encodeURIComponent(path));
@@ -78,11 +191,12 @@
 
   // Inline input instead of prompt(): a modal in an unfocused tab is deferred by the
   // browser for tens of seconds and looks like a frozen editor.
-  function openDialog() {
+  async function openDialog() {
+    await homeReady;
     const box = $("ask");
     box.hidden = false;
     const inp = $("path");
-    if (!inp.value) inp.value = file || "/home/aiden/";
+    if (!inp.value) inp.value = file || (userHome ? userHome + "/" : "/");
     inp.focus(); inp.select();
   }
 
@@ -95,36 +209,11 @@
   });
 
   async function refreshGit() {
-    const g = await (await fetch("/api/git?path=" + encodeURIComponent(file || "/home/aiden"))).json();
+    await homeReady;
+    const g = await (await fetch("/api/git?path=" + encodeURIComponent(file || userHome || "."))).json();
     repo = g.repo === false ? null : g;
     $("branch").textContent = repo ? "⑂ " + repo.branch + (repo.files.length ? "  " + repo.files.length + "±" : "") : "no repo";
-    renderSidebar();
     if (repo && file) markDiff();
-  }
-
-  function renderSidebar() {
-    const side = $("side");
-    side.textContent = "";
-    if (!repo) return;
-    if (!repo.files.length) {
-      const d = document.createElement("div");
-      d.className = "empty"; d.textContent = "Empty";
-      return side.append(d);
-    }
-    for (const f of repo.files) {
-      const full = repo.root + "/" + f.path;
-      const row = document.createElement("div");
-      row.className = "f" + (full === file ? " cur" : "");
-      row.title = full;
-      const c = document.createElement("span");
-      c.className = "c m-" + (f.code[0] === "?" ? "?" : f.code[0]);
-      c.textContent = f.code[0] === "?" ? "U" : f.code[0];
-      const p = document.createElement("span");
-      p.className = "p"; p.textContent = f.path;
-      row.append(c, p);
-      row.onclick = () => open(full);
-      side.append(row);
-    }
   }
 
   async function markDiff() {
@@ -136,18 +225,18 @@
     deco.set(decos);
   }
 
-  require(["vs/editor/editor.main"], () => {
+  require(["vs/editor/editor.main"], async () => {
+    await initialTheme;
+    const theme = themeColors ? applyMonacoTheme(themeColors) : "vs-dark";
     model = monaco.editor.createModel("", "plaintext");
     $("splash").remove();
-    editor = monaco.editor.create($("c"), { model, theme: "vs-dark", automaticLayout: true, fontSize: 14, renderLineHighlight: "none" });
+    editor = monaco.editor.create($("c"), { model, theme, automaticLayout: true, fontSize: 14, renderLineHighlight: "none" });
     deco = editor.createDecorationsCollection([]);
     model.onDidChangeContent(() => { if (!dirty) { dirty = true; title(); } });
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, save);
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyO, openDialog);
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, toggleSide);
-    $("toggle").onclick = toggleSide;
     $("open").onclick = openDialog;
-    window.addEventListener("focus", refreshGit);
+    window.addEventListener("focus", () => { refreshGit(); refreshTheme(); });
     fetch("/api/timing?ms=" + Math.round(performance.now()));
     // Pick up files handed over by the launcher to this already-open tab.
     setInterval(async () => {
@@ -157,10 +246,4 @@
     if (file) open(file); else openDialog();
     title();
   });
-
-  function toggleSide() {
-    const s = $("side");
-    s.hidden = !s.hidden;
-    editor.layout();
-  }
 </script>

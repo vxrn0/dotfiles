@@ -15,11 +15,22 @@ const gzCache = new Map();
 // Launch timing log: "launch" from the launcher, "index" when the browser asks for the page,
 // "ready" when the editor is rendered. Shows where the seconds actually go.
 const LOG = join(homedir(), ".local/state/monaco-editor/timing.log");
+const COLORS_PATH = join(homedir(), ".local/state/quickshell/user/generated/colors.json");
 mkdirSync(dirname(LOG), { recursive: true });
 const log = (what) => appendFileSync(LOG, `${Date.now()} ${what}\n`);
 let pending = "";
 const git = async (args, cwd) => (await run("git", args, { cwd, maxBuffer: 1 << 24 })).stdout;
 const json = (res, data) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(data)); };
+const safeHex = (v, fallback) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fallback);
+
+async function readColors() {
+  try {
+    const [info, raw] = await Promise.all([stat(COLORS_PATH), readFile(COLORS_PATH, "utf8")]);
+    return { colors: JSON.parse(raw), mtimeMs: info.mtimeMs };
+  } catch {
+    return { colors: null, mtimeMs: 0 };
+  }
+}
 
 // Local single-user editor; no auth, 127.0.0.1 only. shortcut: no path sandbox, add one if the port is ever exposed
 createServer(async (req, res) => {
@@ -97,6 +108,32 @@ createServer(async (req, res) => {
   if (url.pathname === "/api/timing") {
     log("ready " + url.searchParams.get("ms") + "ms");
     return res.end("ok");
+  }
+
+  if (url.pathname === "/api/home") {
+    return json(res, { home: homedir() });
+  }
+
+  if (url.pathname === "/api/theme") {
+    res.setHeader("cache-control", "no-store");
+    return json(res, await readColors());
+  }
+
+  if (url.pathname === "/favicon.svg") {
+    const { colors } = await readColors();
+    const bg = safeHex(colors?.surface_container, "#271d1b");
+    const border = safeHex(colors?.outline_variant, "#53433f");
+    const fg = safeHex(colors?.primary, "#ffb5a0");
+    const accent = safeHex(colors?.tertiary, "#d8c58d");
+    res.setHeader("content-type", "image/svg+xml");
+    res.setHeader("cache-control", "no-store");
+    return res.end(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">` +
+      `<rect x="1" y="1" width="30" height="30" rx="7" fill="${bg}" stroke="${border}" stroke-width="1.5"/>` +
+      `<path d="M11.5 10.5L6.5 16l5 5.5M20.5 10.5l5 5.5-5 5.5" fill="none" stroke="${fg}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M17.5 9.5l-3 13" fill="none" stroke="${accent}" stroke-width="2.3" stroke-linecap="round"/>` +
+      `</svg>`
+    );
   }
 
   const path = url.pathname === "/" ? "/index.html" : url.pathname;

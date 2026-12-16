@@ -326,7 +326,7 @@
   "sound_theme": "classic",
   "terminal_paste_hotkey": null,
   "transcription": {
-    "language": "auto",
+    "language": "en",
     "model": "nemotron_3_5_asr"
   },
   "transcription_device": "auto",
@@ -336,7 +336,7 @@
       "model": "parakeet_unified_en"
     },
     {
-      "language": "auto",
+      "language": "en",
       "model": "nemotron_3_5_asr"
     }
   ],
