@@ -1,0 +1,21 @@
+{
+  "enabledPlugins": {
+    "ponytail@ponytail": true,
+    "clawd-pet@claude-pet-market": true
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "claude-pet-market": {
+      "source": {
+        "source": "github",
+        "repo": "yuyongyan29-dev/claude-pet"
+      }
+    }
+  },
+  "theme": "dark"
+}
