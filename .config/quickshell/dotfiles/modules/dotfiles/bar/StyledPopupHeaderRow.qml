@@ -7,15 +7,14 @@ Row {
     id: root
     required property var icon
     required property var label
-    spacing: 5
+    spacing: 8
 
     MaterialSymbol {
         anchors.verticalCenter: parent.verticalCenter
-        fill: 0
-        font.weight: Font.DemiBold
+        fill: 1
         text: root.icon
-        iconSize: Appearance.font.pixelSize.large
-        color: Appearance.colors.colOnSurfaceVariant
+        iconSize: Appearance.font.pixelSize.larger
+        color: Appearance.colors.colPrimary
     }
 
     StyledText {
@@ -25,6 +24,6 @@ Row {
             weight: Font.DemiBold
             pixelSize: Appearance.font.pixelSize.normal
         }
-        color: Appearance.colors.colOnSurfaceVariant
+        color: Appearance.colors.colOnSurface
     }
 }

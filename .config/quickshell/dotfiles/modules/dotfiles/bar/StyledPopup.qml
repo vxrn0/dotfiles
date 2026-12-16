@@ -12,6 +12,7 @@ LazyLoader {
     property Item hoverTarget
     default property Item contentItem
     property real popupBackgroundMargin: 0
+    property real contentMargin: 14
     property bool clickOpened: false
 
     // With clickToShow the popup must open on a click on the target; hover alone
@@ -31,10 +32,8 @@ LazyLoader {
         id: popupWindow
         color: "transparent"
 
-        anchors.left: !false || (false && !false)
-        anchors.right: false && false
-        anchors.top: false || (!false && !false)
-        anchors.bottom: !false && false
+        anchors.left: true
+        anchors.top: true
 
         implicitWidth: popupBackground.implicitWidth + Appearance.sizes.elevationMargin * 2 + root.popupBackgroundMargin
         implicitHeight: popupBackground.implicitHeight + Appearance.sizes.elevationMargin * 2 + root.popupBackgroundMargin
@@ -57,7 +56,7 @@ LazyLoader {
                 const clamped = Math.max(gap, Math.min(screenWidth - gap - bgWidth, centred));
                 return clamped - Appearance.sizes.elevationMargin;
             }
-            top: Appearance.sizes.barHeight
+            top: Appearance.sizes.barHeight - Appearance.sizes.elevationMargin
         }
         WlrLayershell.namespace: "quickshell:popup"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -68,7 +67,7 @@ LazyLoader {
 
         Rectangle {
             id: popupBackground
-            readonly property real margin: 10
+            readonly property real margin: root.contentMargin
             anchors {
                 fill: parent
                 leftMargin: Appearance.sizes.elevationMargin + root.popupBackgroundMargin * (!popupWindow.anchors.left)
@@ -78,12 +77,9 @@ LazyLoader {
             }
             implicitWidth: root.contentItem.implicitWidth + margin * 2
             implicitHeight: root.contentItem.implicitHeight + margin * 2
-            color: Appearance.m3colors.m3surfaceContainer
-            radius: Appearance.rounding.small
+            color: Appearance.colors.colBackgroundSurfaceContainer
+            radius: Appearance.rounding.normal
             children: [root.contentItem]
-
-            border.width: 1
-            border.color: Appearance.colors.colLayer0Border
         }
     }
 }
