@@ -1,11 +1,205 @@
 name: CI
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
 
 jobs:
-  shell:
+  rust:
+    name: Rust tests and equivalence suites
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: always
+      DOTS_REGIONS_IMAGES: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install sandbox dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap jq
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - name: Run cargo test across all crates
+        run: |
+          for dir in rust rust/dots-*; do
+            echo "::group::cargo test ($dir)"
+            cargo test --manifest-path "$dir/Cargo.toml" --locked
+            echo "::endgroup::"
+          done
+
+      - name: Build binaries and run equivalence suites
+        run: |
+          mkdir -p /tmp/opencode
+          for crate in \
+            dots-applycolor \
+            dots-hyprconfig \
+            dots-keyring \
+            dots-material-code \
+            dots-prune \
+            dots-recognize \
+            dots-record
+          do
+            echo "::group::compare ($crate)"
+            cargo build --manifest-path "rust/$crate/Cargo.toml" --locked
+            bash "rust/$crate/tests/compare.sh"
+            echo "::endgroup::"
+          done
+
+  config-and-scripts:
+    name: Configs, Lua runtime, and scripts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Checks
-        run: bash scripts/check.sh
+
+      - name: Install linters and runtimes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.4 fish python3-yaml
+
+      - name: Check Lua syntax and load Hyprland config tree
+        run: |
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            luac5.4 -p "$f"
+          done < <(git ls-files '*.lua')
+
+          lua5.4 - <<'EOF'
+          package.path = ".config/hypr/?.lua;.config/hypr/?/init.lua;" .. package.path
+          os.execute = function() return true end
+          local mt
+          mt = {
+              __index = function() return setmetatable({}, mt) end,
+              __call = function() return setmetatable({}, mt) end,
+              __newindex = function() end,
+          }
+          hl = setmetatable({
+              on = function(_, fn) if type(fn) == "function" then fn() end end,
+              get_active_workspace = function() return { id = 1 } end,
+          }, mt)
+          workspaceGroupSize = 10
+          require("hyprland")
+          EOF
+
+      - name: Check shell, fish, Python, and JS syntax
+        run: |
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            bash -n "$f"
+          done < <(git ls-files '*.sh')
+          bash -n ".local/share/nautilus/scripts/Set as wallpaper"
+
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            fish -n "$f"
+          done < <(git ls-files '*.fish')
+
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            [[ "$f" == *reference-stubs* ]] && continue
+            python3 -m py_compile "$f"
+          done < <(git ls-files '*.py')
+
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            [[ "$f" == *monaco-editor/* || "$f" == *widgets/shapes/* || "$f" == *fuzzysort.js ]] && continue
+            node --check "$f"
+          done < <(git ls-files '*.js' '*.mjs')
+
+      - name: Validate TOML, YAML, JSON/JSONC, cross-references, and secrets
+        run: |
+          if git ls-files | grep -qE '(^|/)(\.env|fish_variables|credentials|id_rsa|.*\.key)$'; then
+            echo "ERROR: secret or machine state file is tracked" >&2
+            exit 1
+          fi
+
+          if grep -rnE '/home/[a-zA-Z0-9._-]+' .config .local system foot install.sh verify.sh 2>/dev/null | grep -vE 'node_modules|/home/user([^a-zA-Z0-9._-]|$)|system/home/'; then
+            echo "ERROR: hardcoded /home/<user> path in portable configs" >&2
+            exit 1
+          fi
+
+          ./install.sh --help | grep -q '^usage: install.sh'
+
+          python3 - <<'EOF'
+          import glob, json, os, re, subprocess, tomllib, yaml
+
+          def strip_jsonc(s):
+              out, i, n, in_str = [], 0, len(s), False
+              while i < n:
+                  c = s[i]
+                  if in_str:
+                      out.append(c)
+                      if c == "\\" and i + 1 < n:
+                          out.append(s[i + 1])
+                          i += 2
+                          continue
+                      if c == '"':
+                          in_str = False
+                      i += 1
+                  elif c == '"':
+                      in_str = True
+                      out.append(c)
+                      i += 1
+                  elif s[i:i+2] == "//":
+                      while i < n and s[i] != "\n":
+                          i += 1
+                  elif s[i:i+2] == "/*":
+                      i += 2
+                      while i + 1 < n and s[i:i+2] != "*/":
+                          i += 1
+                      i += 2
+                  else:
+                      out.append(c)
+                      i += 1
+              return re.sub(r',(\s*[}\]])', r'\1', "".join(out))
+
+          for p in sorted(subprocess.check_output(["git", "ls-files", "*.toml"], text=True).splitlines()):
+              with open(p, "rb") as f:
+                  tomllib.load(f)
+
+          for p in sorted(subprocess.check_output(["git", "ls-files", "*.yml", "*.yaml"], text=True).splitlines()):
+              with open(p, "r", encoding="utf-8") as f:
+                  yaml.safe_load(f)
+
+          for p in sorted(subprocess.check_output(["git", "ls-files", "*.json", "*.jsonc"], text=True).splitlines()):
+              if "monaco-editor/" in p:
+                  continue
+              with open(p, "r", encoding="utf-8") as f:
+                  raw = f.read()
+              json.loads(strip_jsonc(raw) if p.endswith(".jsonc") else raw)
+
+          with open(".config/matugen/config.toml", "rb") as f:
+              matugen = tomllib.load(f)
+          for name, tbl in matugen.get("templates", {}).items():
+              inp = tbl.get("input_path", "")
+              assert inp, f"matugen template {name} missing input_path"
+              rel = inp.replace("~/", "")
+              assert os.path.exists(rel), f"missing matugen input_path for {name}: {rel}"
+              hook = tbl.get("post_hook", "")
+              for m in re.findall(r'~/([^\s"\';&|]+)', hook):
+                  assert os.path.exists(m), f"missing matugen post_hook path for {name}: {m}"
+
+          for lua in glob.glob(".config/hypr/hyprland/**/*.lua", recursive=True):
+              with open(lua, "r", encoding="utf-8") as f:
+                  text = f.read()
+              for m in re.findall(r'\$HOME/\.config/([^\s"\';&|]+)', text):
+                  m = m.replace("$qsConfig", "dotfiles")
+                  if "$" in m:
+                      continue
+                  rel = ".config/" + m
+                  assert os.path.exists(rel), f"{lua} references missing path: {rel}"
+
+          with open("packages.txt", "r", encoding="utf-8") as f:
+              pkgs = [l.strip() for l in f if l.strip()]
+          dups = sorted({p for p in pkgs if pkgs.count(p) > 1})
+          assert not dups, f"duplicate packages in packages.txt: {dups}"
+
+          with open("install.sh", "r", encoding="utf-8") as f:
+              install_sh = f.read()
+          for m in re.findall(r'"\$REPO/([^"\n]+)"', install_sh):
+              if any(ch in m for ch in "*?${}") or m.startswith("rust/target/"):
+                  continue
+              assert os.path.exists(m), f"install.sh references missing path: {m}"
+          EOF
