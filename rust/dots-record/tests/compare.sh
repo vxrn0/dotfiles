@@ -4,7 +4,7 @@
 set -u
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo=$(cd "$here/../../../.." && pwd)
+repo=$(cd "$here/../../.." && pwd)
 reference="$repo/.config/quickshell/dotfiles/scripts/videos/record.sh"
 binary="${DOTS_RECORD:-$here/../target/release/dots-record}"
 [ -x "$binary" ] || binary="$here/../target/debug/dots-record"
