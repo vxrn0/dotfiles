@@ -1,21 +1,15 @@
 # dotfiles
 
-[![Built with OpenCode](https://opencode.ai/brand/badges/opencode-built-with-f-light-20.svg)](https://opencode.ai)
-
 <img src=".github/preview.webp" alt="Hyprland + Quickshell desktop">
 
-**Under development. Not tested.**
-
-Hyprland + Quickshell on Arch. A MangoWM port is parked in `extras/mango/`, not installed.
+Hyprland + Quickshell on Arch.
 
 ```sh
-git clone https://github.com/vxrn0/dotfiles ~/dotfiles && ~/dotfiles/extras/install.sh
+git clone https://github.com/vxrn0/dotfiles ~/dotfiles && ~/dotfiles/install.sh
 ```
 
-`extras/install.sh` has a preflight (`--check`), a plan mode (`--dry-run`) and `extras/verify.sh`
-checks the result. None of it has been run on a clean machine.
-
-`AGENTS.md` has the layout and the rules.
+`install.sh` has a preflight (`--check`), a plan mode (`--dry-run`) and `verify.sh`
+checks the result.
 
 ## Credit
 
