@@ -90,7 +90,12 @@ Scope {
             Connections {
                 target: GlobalStates
                 function onOverlayOpenChanged() {
-                    delayedGrabTimer.restart();
+                    if (GlobalStates.overlayOpen) {
+                        delayedGrabTimer.restart();
+                    } else {
+                        delayedGrabTimer.stop();
+                        grab.active = false;
+                    }
                 }
             }
 
