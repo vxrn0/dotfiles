@@ -44,7 +44,7 @@ post_process() {
     local screen_height="$2"
     local wallpaper_path="$3"
 
-    "$SCRIPT_DIR/code/material-code-set-color.sh" &
+    "$SCRIPT_DIR/code/material-code-set-color.sh" 9>&- &
 }
 
 check_and_prompt_upscale() {
@@ -191,7 +191,7 @@ switch() {
     # Start Gemini auto-categorization if enabled
     aiStylingEnabled=$(jq -r '.background.widgets.clock.cookie.aiStyling' "$SHELL_CONFIG_FILE")
     if [[ "$aiStylingEnabled" == "true" ]]; then
-        categorize_wallpaper "$imgpath" &
+        categorize_wallpaper "$imgpath" 9>&- &
     fi
 
     read scale screenx screeny screensizey < <(hyprctl monitors -j | jq '.[] | select(.focused) | .scale, .x, .y, .height' | xargs)
@@ -212,65 +212,72 @@ switch() {
             exit 0
         fi
 
-        check_and_prompt_upscale "$imgpath" &
-        kill_existing_mpvpaper
-
         if is_video "$imgpath"; then
             mkdir -p "$THUMBNAIL_DIR"
-
-            missing_deps=()
-            if ! command -v mpvpaper &> /dev/null; then
-                missing_deps+=("mpvpaper")
-            fi
-            if ! command -v ffmpeg &> /dev/null; then
-                missing_deps+=("ffmpeg")
-            fi
-            if [ ${#missing_deps[@]} -gt 0 ]; then
-                echo "Missing deps: ${missing_deps[*]}"
-                echo "Arch: sudo pacman -S ${missing_deps[*]}"
-                action=$(notify-send \
-                    -a "Wallpaper switcher" \
-                    -c "im.error" \
-                    -A "install_arch=Install (Arch)" \
-                    "Can't switch to video wallpaper" \
-                    "Missing dependencies: ${missing_deps[*]}")
-                if [[ "$action" == "install_arch" ]]; then
-                    foot -e sudo pacman -S "${missing_deps[@]}"
-                    if command -v mpvpaper &>/dev/null && command -v ffmpeg &>/dev/null; then
-                        notify-send 'Wallpaper switcher' 'Alright, try again!' -a "Wallpaper switcher"
-                    fi
-                fi
-                exit 0
-            fi
-
-            # Set wallpaper path
-            set_wallpaper_path "$imgpath"
-
-            # Set video wallpaper
-            local video_path="$imgpath"
-            monitors=$(hyprctl monitors -j | jq -r '.[] | .name')
-            for monitor in $monitors; do
-                mpvpaper -o "$VIDEO_OPTS" "$monitor" "$video_path" &
-                sleep 0.1
-            done
-
-            # Extract first frame for color generation
             thumbnail="$THUMBNAIL_DIR/$(basename "$imgpath").jpg"
-            ffmpeg -y -i "$imgpath" -vframes 1 "$thumbnail" 2>/dev/null
 
-            # Set thumbnail path
-            set_thumbnail_path "$thumbnail"
-
-            if [ -f "$thumbnail" ]; then
+            if [[ "$noswitch_flag" == "1" && -f "$thumbnail" ]]; then
                 matugen_args+=(image "$thumbnail")
                 generate_colors_material_args=(--path "$thumbnail")
-                create_restore_script "$video_path"
             else
-                echo "Cannot create image to colorgen"
-                remove_restore
-                exit 1
+                check_and_prompt_upscale "$imgpath" 9>&- &
+                kill_existing_mpvpaper
+
+                missing_deps=()
+                if ! command -v mpvpaper &> /dev/null; then
+                    missing_deps+=("mpvpaper")
+                fi
+                if ! command -v ffmpeg &> /dev/null; then
+                    missing_deps+=("ffmpeg")
+                fi
+                if [ ${#missing_deps[@]} -gt 0 ]; then
+                    echo "Missing deps: ${missing_deps[*]}"
+                    echo "Arch: sudo pacman -S ${missing_deps[*]}"
+                    action=$(notify-send \
+                        -a "Wallpaper switcher" \
+                        -c "im.error" \
+                        -A "install_arch=Install (Arch)" \
+                        "Can't switch to video wallpaper" \
+                        "Missing dependencies: ${missing_deps[*]}")
+                    if [[ "$action" == "install_arch" ]]; then
+                        foot -e sudo pacman -S "${missing_deps[@]}"
+                        if command -v mpvpaper &>/dev/null && command -v ffmpeg &>/dev/null; then
+                            notify-send 'Wallpaper switcher' 'Alright, try again!' -a "Wallpaper switcher"
+                        fi
+                    fi
+                    exit 0
+                fi
+
+                # Set wallpaper path
+                set_wallpaper_path "$imgpath"
+
+                # Set video wallpaper (close lock fd 9 so long-lived mpvpaper does not hold switchwall.lock)
+                local video_path="$imgpath"
+                monitors=$(hyprctl monitors -j | jq -r '.[] | .name')
+                for monitor in $monitors; do
+                    mpvpaper -o "$VIDEO_OPTS" "$monitor" "$video_path" 9>&- &
+                    sleep 0.1
+                done
+
+                # Extract first frame for color generation
+                ffmpeg -y -i "$imgpath" -vframes 1 "$thumbnail" 2>/dev/null
+
+                # Set thumbnail path
+                set_thumbnail_path "$thumbnail"
+
+                if [ -f "$thumbnail" ]; then
+                    matugen_args+=(image "$thumbnail")
+                    generate_colors_material_args=(--path "$thumbnail")
+                    create_restore_script "$video_path"
+                else
+                    echo "Cannot create image to colorgen"
+                    remove_restore
+                    exit 1
+                fi
             fi
         else
+            check_and_prompt_upscale "$imgpath" 9>&- &
+            kill_existing_mpvpaper
             matugen_args+=(image "$imgpath")
             generate_colors_material_args=(--path "$imgpath")
             # Update wallpaper path in config
