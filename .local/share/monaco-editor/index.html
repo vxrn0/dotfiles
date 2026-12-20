@@ -11,7 +11,6 @@
   <span class="name" id="name"></span>
   <div class="actions">
     <button id="btn-quick" title="Quick Open (Ctrl+P)">Quick Open <span class="kbd">^P</span></button>
-    <button id="btn-search" title="Search in project (Ctrl+Shift+F)">Search</button>
     <button id="btn-diff" title="Toggle Git diff vs HEAD">Diff</button>
     <button id="btn-wrap" title="Toggle word wrap (Alt+Z)">Wrap</button>
     <button id="btn-open" title="Open path (Ctrl+O)">Open…</button>
@@ -23,7 +22,6 @@
     <div class="side-tabs">
       <button data-pane="files" class="active">Files</button>
       <button data-pane="git">Git <span class="badge" id="git-badge"></span></button>
-      <button data-pane="search">Search</button>
     </div>
 
     <div class="side-pane" id="pane-files">
@@ -44,17 +42,6 @@
         <button id="git-refresh" title="Refresh git status">↻</button>
       </div>
       <div class="pane-scroll" id="git-list"></div>
-    </div>
-
-    <div class="side-pane" id="pane-search" hidden>
-      <div class="search-box">
-        <div class="search-input-row">
-          <input id="search-q" placeholder="Search in project…" spellcheck="false">
-          <button id="search-case" title="Case sensitive">Aa</button>
-          <button id="search-regex" title="Regex">.*</button>
-        </div>
-      </div>
-      <div class="pane-scroll" id="search-results"></div>
     </div>
   </aside>
 

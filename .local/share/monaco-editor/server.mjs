@@ -20,7 +20,6 @@ const TYPES = {
 };
 const SKIP_DIRS = new Set([".git", "node_modules", "target", ".next", "dist", "__pycache__"]);
 const MAX_FILES = 5000;
-const MAX_SEARCH_HITS = 150;
 const run = promisify(execFile);
 const gzCache = new Map();
 // Launch timing log: "launch" from the launcher, "index" when the browser asks for the page,
@@ -97,41 +96,6 @@ async function listAllFiles(rootDir) {
   return results;
 }
 
-async function searchProject(rootDir, query, caseSensitive, regex) {
-  if (!query) return { hits: [], truncated: false };
-  const args = [
-    "--json", "--max-count", "20", "--max-filesize", "1M",
-    "--glob", "!.git", "--glob", "!node_modules", "--glob", "!target",
-    caseSensitive ? "--case-sensitive" : "--ignore-case",
-  ];
-  if (!regex) args.push("--fixed-strings");
-  args.push("--", query, ".");
-  let stdout = "";
-  try {
-    stdout = (await run("rg", args, { cwd: rootDir, maxBuffer: 1 << 24 })).stdout;
-  } catch (e) {
-    if (e.code === 1) return { hits: [], truncated: false };
-    throw e;
-  }
-  const hits = [];
-  let truncated = false;
-  for (const line of stdout.split("\n")) {
-    if (!line) continue;
-    let msg;
-    try { msg = JSON.parse(line); } catch { continue; }
-    if (msg.type !== "match") continue;
-    if (hits.length >= MAX_SEARCH_HITS) { truncated = true; break; }
-    const sub = msg.data.submatches?.[0];
-    hits.push({
-      file: msg.data.path.text.replace(/^\.\//, ""),
-      line: msg.data.line_number,
-      column: sub ? sub.start + 1 : 1,
-      text: msg.data.lines.text.replace(/\r?\n$/, ""),
-    });
-  }
-  return { hits, truncated };
-}
-
 // Local single-user editor; no auth, 127.0.0.1 only. shortcut: no path sandbox, add one if the port is ever exposed
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
@@ -190,19 +154,6 @@ createServer(async (req, res) => {
       json(res, { root: rootDir, files: await listAllFiles(rootDir) });
     } catch (e) {
       json(res, { error: e.message }, 500);
-    }
-    return;
-  }
-
-  if (url.pathname === "/api/search") {
-    const rootDir = resolve(url.searchParams.get("root") || ".");
-    const query = url.searchParams.get("q") || "";
-    const caseSensitive = url.searchParams.get("case") === "1";
-    const regex = url.searchParams.get("regex") === "1";
-    try {
-      json(res, await searchProject(rootDir, query, caseSensitive, regex));
-    } catch (e) {
-      json(res, { error: e.message }, 400);
     }
     return;
   }

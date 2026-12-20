@@ -23,8 +23,6 @@
     sidebarWidth: 260,
     sidePane: "files",
     expanded: new Set(),
-    searchCase: false,
-    searchRegex: false,
     quickFiles: [],
     quickFilesRoot: "",
   };
@@ -444,8 +442,6 @@
     for (const b of document.querySelectorAll(".side-tabs button")) b.classList.toggle("active", b.dataset.pane === name);
     $("pane-files").hidden = name !== "files";
     $("pane-git").hidden = name !== "git";
-    $("pane-search").hidden = name !== "search";
-    if (name === "search") $("search-q").focus();
   }
 
   function setRoot(dir) {
@@ -577,54 +573,6 @@
     });
   }
 
-  // --- Search (ripgrep) ---
-  let searchTimer = null;
-  async function runSearch() {
-    const q = $("search-q").value.trim();
-    const host = $("search-results");
-    if (!q) { host.innerHTML = ""; return; }
-    const root = state.repo?.root || state.root || state.home || ".";
-    try {
-      const qs = `root=${encodeURIComponent(root)}&q=${encodeURIComponent(q)}&case=${state.searchCase ? 1 : 0}&regex=${state.searchRegex ? 1 : 0}`;
-      const { hits, truncated } = await apiJson("/api/search?" + qs);
-      host.innerHTML = "";
-      if (!hits.length) { host.innerHTML = `<div class="pane-empty">No matches.</div>`; return; }
-      const byFile = new Map();
-      for (const h of hits) {
-        if (!byFile.has(h.file)) byFile.set(h.file, []);
-        byFile.get(h.file).push(h);
-      }
-      for (const [f, list] of byFile) {
-        const g = document.createElement("div");
-        g.className = "search-group";
-        g.textContent = `${f} (${list.length})`;
-        g.title = f;
-        host.appendChild(g);
-        for (const h of list) {
-          const el = document.createElement("div");
-          el.className = "search-hit";
-          const ln = document.createElement("span");
-          ln.className = "ln";
-          ln.textContent = h.line;
-          const tx = document.createElement("span");
-          tx.className = "tx";
-          tx.textContent = h.text.trim();
-          el.append(ln, tx);
-          el.onclick = () => openFile(root + "/" + f, { line: h.line, column: h.column });
-          host.appendChild(el);
-        }
-      }
-      if (truncated) {
-        const note = document.createElement("div");
-        note.className = "pane-empty";
-        note.textContent = "Showing first 150 matches.";
-        host.appendChild(note);
-      }
-    } catch (e) {
-      host.innerHTML = `<div class="pane-empty">${e.message}</div>`;
-    }
-  }
-
   // --- Palette (Quick Open / Path / Commands / Input / Confirm) ---
   let palItems = [], palIdx = 0, palOnSelect = null, palFreeSubmit = null;
 
@@ -717,7 +665,6 @@
       { label: "Open Path…", kbd: "Ctrl+O", run: () => openPalette("path") },
       { label: "Save File", kbd: "Ctrl+S", run: saveActive },
       { label: "Close Active Tab", kbd: "Ctrl+W", run: () => closeTab(state.activePath) },
-      { label: "Search in Project", kbd: "Ctrl+Shift+F", run: () => setSidePane("search") },
       { label: "Toggle Sidebar", kbd: "Ctrl+B", run: () => setSidebarOpen(!state.sidebarOpen) },
       { label: "Toggle Git Diff vs HEAD", run: () => setDiffMode(!state.diffMode) },
       { label: "Toggle Word Wrap", kbd: "Alt+Z", run: toggleWrap },
@@ -799,7 +746,6 @@
     $("toggle-sidebar").onclick = () => setSidebarOpen(!state.sidebarOpen);
     $("branch").onclick = () => setSidePane("git");
     $("btn-quick").onclick = () => openPalette("quick");
-    $("btn-search").onclick = () => setSidePane("search");
     $("btn-diff").onclick = () => setDiffMode(!state.diffMode);
     $("btn-wrap").onclick = toggleWrap;
     $("btn-open").onclick = () => openPalette("path");
@@ -814,9 +760,6 @@
     $("palette-backdrop").onclick = (e) => { if (e.target.id === "palette-backdrop") closePalette(); };
 
     for (const b of document.querySelectorAll(".side-tabs button")) b.onclick = () => setSidePane(b.dataset.pane);
-    $("search-q").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 180); };
-    $("search-case").onclick = () => { state.searchCase = !state.searchCase; $("search-case").classList.toggle("active", state.searchCase); runSearch(); };
-    $("search-regex").onclick = () => { state.searchRegex = !state.searchRegex; $("search-regex").classList.toggle("active", state.searchRegex); runSearch(); };
 
     // Sidebar drag resize
     const resizer = $("resizer");
@@ -845,7 +788,6 @@
       else if (mod && e.key.toLowerCase() === "p") { e.preventDefault(); openPalette("quick"); }
       else if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); openPalette("path"); }
       else if (mod && e.key.toLowerCase() === "b") { e.preventDefault(); setSidebarOpen(!state.sidebarOpen); }
-      else if (mod && e.key.toLowerCase() === "f" && e.shiftKey) { e.preventDefault(); setSidePane("search"); }
       else if (mod && e.key.toLowerCase() === "w") { e.preventDefault(); closeTab(state.activePath); }
       else if (mod && e.key === "Tab") { e.preventDefault(); cycleTab(e.shiftKey ? -1 : 1); }
       else if (mod && (e.key === "=" || e.key === "+")) { e.preventDefault(); setFontSize(state.fontSize + 1); }
