@@ -404,7 +404,7 @@
       const d = dirname(f.path);
       dir.textContent = d === "/" ? "" : d;
       const diffBtn = document.createElement("button");
-      diffBtn.textContent = "±";
+      diffBtn.innerHTML = `<span class="ms sm">difference</span>`;
       diffBtn.title = "Show diff vs HEAD";
       const full = state.repo.root + "/" + f.path;
       diffBtn.onclick = (e) => { e.stopPropagation(); setDiffMode(true, full); };
@@ -429,10 +429,12 @@
   // --- Sidebar & File Tree ---
   function setSidebarOpen(open) {
     state.sidebarOpen = open;
-    $("sidebar").hidden = !open;
-    $("resizer").hidden = !open;
+    $("sidebar").classList.toggle("collapsed", !open);
+    $("resizer").classList.toggle("collapsed", !open);
+    const ico = $("toggle-sidebar").querySelector(".ms");
+    if (ico) ico.textContent = open ? "left_panel_close" : "left_panel_open";
     if (open) document.documentElement.style.setProperty("--sidebar-w", state.sidebarWidth + "px");
-    if (state.editor) state.editor.layout();
+    setTimeout(() => { if (state.editor) state.editor.layout(); }, 270);
     saveSession();
   }
 
@@ -464,15 +466,21 @@
     try {
       entries = (await apiJson("/api/tree?path=" + encodeURIComponent(dir))).entries || [];
     } catch { return; }
+    let rowIdx = 0;
     for (const ent of entries) {
       const row = document.createElement("div");
       row.className = "tree-row" + (ent.path === state.activePath ? " active" : "") + (ent.name.startsWith(".") ? " dim" : "");
       row.dataset.path = ent.path;
-      row.style.paddingLeft = 8 + depth * 12 + "px";
+      row.style.paddingLeft = 8 + depth * 14 + "px";
+      row.style.animationDelay = Math.min(rowIdx++, 14) * 14 + "ms";
 
       const chev = document.createElement("span");
-      chev.className = "chev";
-      chev.textContent = ent.isDir ? (state.expanded.has(ent.path) ? "▾" : "▸") : "";
+      chev.className = "chev" + (ent.isDir && state.expanded.has(ent.path) ? " open" : "");
+      chev.innerHTML = ent.isDir ? `<span class="ms sm">chevron_right</span>` : "";
+
+      const tico = document.createElement("span");
+      tico.className = "ms sm tico" + (ent.isDir ? " dir fill" : "");
+      tico.textContent = ent.isDir ? (state.expanded.has(ent.path) ? "folder_open" : "folder") : "description";
 
       const label = document.createElement("span");
       label.className = "label";
@@ -482,22 +490,22 @@
       actions.className = "row-actions";
       if (ent.isDir) {
         const nf = document.createElement("button");
-        nf.textContent = "+";
+        nf.innerHTML = `<span class="ms sm">note_add</span>`;
         nf.title = "New file here";
         nf.onclick = (e) => { e.stopPropagation(); promptCreate(ent.path, "file"); };
         actions.appendChild(nf);
       }
       const ren = document.createElement("button");
-      ren.textContent = "✎";
+      ren.innerHTML = `<span class="ms sm">edit</span>`;
       ren.title = "Rename";
       ren.onclick = (e) => { e.stopPropagation(); promptRename(ent.path); };
       const del = document.createElement("button");
-      del.textContent = "×";
+      del.innerHTML = `<span class="ms sm">delete</span>`;
       del.title = "Delete";
       del.onclick = (e) => { e.stopPropagation(); promptDelete(ent.path); };
       actions.append(ren, del);
 
-      row.append(chev, label, actions);
+      row.append(chev, tico, label, actions);
       row.onclick = async () => {
         if (ent.isDir) {
           if (state.expanded.has(ent.path)) state.expanded.delete(ent.path);
@@ -761,17 +769,34 @@
 
     for (const b of document.querySelectorAll(".side-tabs button")) b.onclick = () => setSidePane(b.dataset.pane);
 
+    // MD3 click ripple
+    document.addEventListener("pointerdown", (e) => {
+      const host = e.target.closest("button, .tab, .tree-row, .git-row, .pal-item");
+      if (!host) return;
+      const rect = host.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const rip = document.createElement("span");
+      rip.className = "md-ripple";
+      rip.style.width = rip.style.height = size + "px";
+      rip.style.left = e.clientX - rect.left - size / 2 + "px";
+      rip.style.top = e.clientY - rect.top - size / 2 + "px";
+      host.appendChild(rip);
+      rip.addEventListener("animationend", () => rip.remove());
+    });
+
     // Sidebar drag resize
     const resizer = $("resizer");
     resizer.onmousedown = (e) => {
       e.preventDefault();
       resizer.classList.add("dragging");
+      $("sidebar").classList.add("resizing");
       const onMove = (ev) => {
-        state.sidebarWidth = Math.min(600, Math.max(170, ev.clientX));
+        state.sidebarWidth = Math.min(600, Math.max(190, ev.clientX));
         document.documentElement.style.setProperty("--sidebar-w", state.sidebarWidth + "px");
       };
       const onUp = () => {
         resizer.classList.remove("dragging");
+        $("sidebar").classList.remove("resizing");
         window.removeEventListener("mousemove", onMove);
         window.removeEventListener("mouseup", onUp);
         saveSession();

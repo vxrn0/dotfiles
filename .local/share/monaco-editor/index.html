@@ -6,32 +6,34 @@
 <title>monaco</title>
 
 <header>
-  <button id="toggle-sidebar" title="Toggle sidebar (Ctrl+B)">◧</button>
+  <button id="toggle-sidebar" title="Toggle sidebar (Ctrl+B)"><span class="ms">left_panel_close</span></button>
   <span class="branch" id="branch" title="Open Git panel"></span>
   <span class="name" id="name"></span>
   <div class="actions">
-    <button id="btn-quick" title="Quick Open (Ctrl+P)">Quick Open <span class="kbd">^P</span></button>
-    <button id="btn-diff" title="Toggle Git diff vs HEAD">Diff</button>
-    <button id="btn-wrap" title="Toggle word wrap (Alt+Z)">Wrap</button>
-    <button id="btn-open" title="Open path (Ctrl+O)">Open…</button>
+    <button id="btn-quick" title="Quick Open (Ctrl+P)"><span class="ms">search</span> Quick Open <span class="kbd">^P</span></button>
+    <button id="btn-diff" title="Toggle Git diff vs HEAD"><span class="ms">difference</span> Diff</button>
+    <button id="btn-wrap" title="Toggle word wrap (Alt+Z)"><span class="ms">wrap_text</span> Wrap</button>
+    <button id="btn-open" title="Open path (Ctrl+O)"><span class="ms">folder_open</span> Open…</button>
   </div>
 </header>
 
 <main>
   <aside id="sidebar">
     <div class="side-tabs">
-      <button data-pane="files" class="active">Files</button>
-      <button data-pane="git">Git <span class="badge" id="git-badge"></span></button>
+      <div class="segmented">
+        <button data-pane="files" class="active"><span class="ms">folder</span> Files</button>
+        <button data-pane="git"><span class="ms">commit</span> Git <span class="badge" id="git-badge"></span></button>
+      </div>
     </div>
 
     <div class="side-pane" id="pane-files">
       <div class="pane-bar">
         <span class="root-label" id="tree-root-label"></span>
-        <button id="tree-up" title="Go to parent directory">↑</button>
-        <button id="tree-scope" title="Scope to current file's project">◎</button>
-        <button id="tree-new-file" title="New file">+F</button>
-        <button id="tree-new-dir" title="New folder">+D</button>
-        <button id="tree-refresh" title="Refresh tree">↻</button>
+        <button id="tree-up" title="Go to parent directory"><span class="ms">arrow_upward</span></button>
+        <button id="tree-scope" title="Scope to current file's project"><span class="ms">my_location</span></button>
+        <button id="tree-new-file" title="New file"><span class="ms">note_add</span></button>
+        <button id="tree-new-dir" title="New folder"><span class="ms">create_new_folder</span></button>
+        <button id="tree-refresh" title="Refresh tree"><span class="ms">refresh</span></button>
       </div>
       <div class="pane-scroll" id="tree"></div>
     </div>
@@ -39,7 +41,7 @@
     <div class="side-pane" id="pane-git" hidden>
       <div class="pane-bar">
         <span class="root-label" id="git-root-label">Git</span>
-        <button id="git-refresh" title="Refresh git status">↻</button>
+        <button id="git-refresh" title="Refresh git status"><span class="ms">refresh</span></button>
       </div>
       <div class="pane-scroll" id="git-list"></div>
     </div>

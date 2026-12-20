@@ -170,7 +170,10 @@ window.MonacoHelpers = (() => {
     el.className = "toast " + kind;
     el.textContent = msg;
     host.appendChild(el);
-    setTimeout(() => el.remove(), ms);
+    setTimeout(() => {
+      el.classList.add("out");
+      setTimeout(() => el.remove(), 200);
+    }, ms);
   }
 
   function fuzzyScore(text, query) {
