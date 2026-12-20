@@ -16,10 +16,10 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Install sandbox dependencies
+      - name: Install sandbox and native dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bubblewrap jq
+          sudo apt-get install -y --no-install-recommends bubblewrap jq libturbojpeg0-dev
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
       - name: Run cargo test across all crates
