@@ -143,6 +143,31 @@
     $("btn-diff").classList.toggle("active", state.diffMode);
   }
 
+  function expandParents(path, root) {
+    if (!path || !root || !path.startsWith(root + "/")) return;
+    let cur = dirname(path);
+    while (cur && cur.startsWith(root + "/")) {
+      state.expanded.add(cur);
+      const next = dirname(cur);
+      if (next === cur) break;
+      cur = next;
+    }
+  }
+
+  function scopeRootToFile(path, force = false) {
+    if (!path) return;
+    const target = state.repo?.root || dirname(path);
+    const isOutside = !state.root || !path.startsWith(state.root + "/");
+    const isHome = Boolean(state.home && state.root === state.home && target !== state.home);
+    if (force || isOutside || isHome) {
+      expandParents(path, target);
+      setRoot(target);
+    } else {
+      expandParents(path, state.root);
+      renderTree();
+    }
+  }
+
   function activateTab(path) {
     const prev = activeTab();
     if (prev && state.editor) prev.viewState = state.editor.saveViewState();
@@ -159,7 +184,9 @@
     updateTitle();
     updateStatus();
     saveSession();
-    markDiff();
+    refreshGit().then(() => {
+      if (state.activePath === path) scopeRootToFile(path);
+    });
     highlightTreeActive();
   }
 
@@ -191,10 +218,6 @@
       state.tabs.push(tab);
       activateTab(path);
       if (opts.line) revealPosition(opts.line, opts.column || 1);
-      await refreshGit();
-      if (!state.root) {
-        setRoot(state.repo?.root || dirname(path));
-      }
     } catch (e) {
       toast("Failed to open: " + e.message, "err");
     }
@@ -782,6 +805,8 @@
     $("btn-open").onclick = () => openPalette("path");
     $("stat-indent").onclick = toggleTabSize;
     $("stat-zoom").onclick = () => setFontSize(14);
+    $("tree-up").onclick = () => { if (state.root && state.root !== "/") setRoot(dirname(state.root)); };
+    $("tree-scope").onclick = () => { if (state.activePath) scopeRootToFile(state.activePath, true); };
     $("tree-new-file").onclick = () => promptCreate(state.root || state.home, "file");
     $("tree-new-dir").onclick = () => promptCreate(state.root || state.home, "dir");
     $("tree-refresh").onclick = renderTree;
@@ -864,9 +889,14 @@
     } else if (prefs.activePath && state.tabs.some((t) => t.path === prefs.activePath)) {
       activateTab(prefs.activePath);
     }
-    if (prefs.root) setRoot(prefs.root);
-    else if (!state.root && state.home) setRoot(state.home);
-    await refreshGit();
+    if (state.activePath) {
+      await refreshGit();
+      scopeRootToFile(state.activePath, true);
+    } else if (prefs.root) {
+      setRoot(prefs.root);
+    } else if (state.home) {
+      setRoot(state.home);
+    }
     if (!state.tabs.length) openPalette("quick");
 
     window.addEventListener("focus", () => { refreshGit(); refreshTheme(); checkDiskChange(); });
