@@ -3,20 +3,28 @@ pragma ComponentBehavior: Bound
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
-import Qt5Compat.GraphicalEffects
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 
 Item {
     id: root
     required property QsMenuEntry menuEntry
-    property bool forceIconColumn: false
     property bool forceSpecialInteractionColumn: false
-    property real buttonRadius: Appearance.rounding.small
-    readonly property bool hasIcon: menuEntry.icon.length > 0
+    property bool isFirstInGroup: true
+    property bool isLastInGroup: true
+    property bool showSeparator: false
+    property real separatorHeight: 6
+    property real outerRadius: 16
+    property real innerRadius: 4
+    property color cardColor: Appearance.m3colors.darkmode
+        ? Appearance.m3colors.m3surfaceContainerHigh
+        : Appearance.m3colors.m3surfaceContainerLowest
+    property color cardHoverColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.92)
+    property color cardRippleColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.84)
+
+    readonly property real topCornerRadius: root.isFirstInGroup ? root.outerRadius : root.innerRadius
+    readonly property real bottomCornerRadius: root.isLastInGroup ? root.outerRadius : root.innerRadius
     readonly property bool hasSpecialInteraction: menuEntry.buttonType !== QsMenuButtonType.None
     readonly property bool entryEnabled: menuEntry?.enabled ?? true
 
@@ -24,20 +32,19 @@ Item {
     signal openSubmenu(handle: QsMenuHandle)
 
     Layout.fillWidth: true
+    visible: !menuEntry.isSeparator || root.showSeparator
     implicitWidth: menuEntry.isSeparator ? 1 : button.implicitWidth
-    implicitHeight: menuEntry.isSeparator ? 9 : button.implicitHeight
+    implicitHeight: menuEntry.isSeparator ? (root.showSeparator ? root.separatorHeight : 0) : button.implicitHeight
 
+    // Keep the segmented card surface intact behind disabled entries
     Rectangle {
-        visible: root.menuEntry.isSeparator
-        anchors {
-            left: parent.left
-            right: parent.right
-            verticalCenter: parent.verticalCenter
-            leftMargin: 8
-            rightMargin: 8
-        }
-        height: 1
-        color: Appearance.colors.colOutlineVariant
+        visible: !root.menuEntry.isSeparator && !root.entryEnabled
+        anchors.fill: parent
+        color: root.cardColor
+        topLeftRadius: root.topCornerRadius
+        topRightRadius: root.topCornerRadius
+        bottomLeftRadius: root.bottomCornerRadius
+        bottomRightRadius: root.bottomCornerRadius
     }
 
     RippleButton {
@@ -46,16 +53,18 @@ Item {
         anchors.fill: parent
         enabled: !root.menuEntry.isSeparator && root.entryEnabled
         pointingHandCursor: enabled
-        opacity: root.entryEnabled ? 1 : 0.45
-        buttonRadius: root.buttonRadius
+        buttonTopLeftRadius: root.topCornerRadius
+        buttonTopRightRadius: root.topCornerRadius
+        buttonBottomLeftRadius: root.bottomCornerRadius
+        buttonBottomRightRadius: root.bottomCornerRadius
 
-        colBackground: "transparent"
-        colBackgroundHover: Appearance.colors.colLayer3Hover
-        colRipple: Appearance.colors.colLayer3Active
+        colBackground: root.cardColor
+        colBackgroundHover: root.cardHoverColor
+        colRipple: root.cardRippleColor
 
-        horizontalPadding: 12
+        horizontalPadding: 16
         implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
-        implicitHeight: 38
+        implicitHeight: 42
 
         releaseAction: () => {
             if (root.menuEntry.hasChildren) {
@@ -71,20 +80,13 @@ Item {
 
         contentItem: RowLayout {
             id: contentItem
-            anchors {
-                verticalCenter: parent.verticalCenter
-                left: parent.left
-                right: parent.right
-                leftMargin: button.horizontalPadding
-                rightMargin: button.horizontalPadding
-            }
-            spacing: 10
+            spacing: 12
 
             // Interaction: checkbox or radio button
             Item {
                 visible: root.hasSpecialInteraction || root.forceSpecialInteractionColumn
-                implicitWidth: 18
-                implicitHeight: 18
+                Layout.preferredWidth: 18
+                Layout.preferredHeight: 18
 
                 Loader {
                     anchors.fill: parent
@@ -109,69 +111,13 @@ Item {
                 }
             }
 
-            // Button icon
-            Item {
-                visible: root.hasIcon || root.forceIconColumn
-                implicitWidth: 18
-                implicitHeight: 18
-
-                Loader {
-                    id: iconLoader
-                    anchors.centerIn: parent
-                    active: root.menuEntry.icon.length > 0
-                    sourceComponent: Item {
-                        implicitWidth: 18
-                        implicitHeight: 18
-
-                        IconImage {
-                            id: entryIcon
-                            visible: !Config.options.tray.monochromeIcons
-                            asynchronous: true
-                            source: root.menuEntry.icon
-                            anchors.fill: parent
-                            implicitSize: 18
-                            mipmap: true
-                        }
-
-                        Loader {
-                            active: Config.options.tray.monochromeIcons
-                            anchors.fill: entryIcon
-                            sourceComponent: Item {
-                                Desaturate {
-                                    id: desaturatedIcon
-                                    visible: false
-                                    anchors.fill: parent
-                                    source: entryIcon
-                                    desaturation: 1.0
-                                }
-                                ColorOverlay {
-                                    anchors.fill: desaturatedIcon
-                                    source: desaturatedIcon
-                                    color: ColorUtils.transparentize(Appearance.colors.colOnSurfaceVariant, 0.75)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             StyledText {
                 id: label
                 text: root.menuEntry.text
                 font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colOnSurface
+                color: Appearance.m3colors.m3onSurface
                 elide: Text.ElideRight
                 Layout.fillWidth: true
-            }
-
-            Loader {
-                active: root.menuEntry.hasChildren
-
-                sourceComponent: MaterialSymbol {
-                    text: "chevron_right"
-                    iconSize: 18
-                    color: Appearance.colors.colOnSurfaceVariant
-                }
             }
         }
     }

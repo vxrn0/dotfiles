@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.services
 import qs.modules.common
+import qs.modules.common.functions
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Controls
@@ -63,7 +64,15 @@ PopupWindow {
 
         Rectangle {
             id: popupBackground
-            readonly property real padding: 6
+            readonly property real padding: 8
+            readonly property real cardOuterRadius: 16
+            readonly property real cardInnerRadius: 4
+            readonly property real groupGap: 10
+            readonly property color cardColor: Appearance.m3colors.darkmode
+                ? Appearance.m3colors.m3surfaceContainerHigh
+                : Appearance.m3colors.m3surfaceContainerLowest
+            readonly property color cardHoverColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.92)
+            readonly property color cardRippleColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.84)
             anchors {
                 left: parent.left
                 right: parent.right
@@ -72,8 +81,10 @@ PopupWindow {
                 topMargin: root.padding + root.topOffset
             }
 
-            color: Appearance.colors.colBackgroundSurfaceContainer
-            radius: Appearance.rounding.normal
+            color: Appearance.m3colors.darkmode
+                ? ColorUtils.transparentize(Appearance.m3colors.m3surfaceContainerLow, Appearance.backgroundTransparency)
+                : Appearance.colors.colBackgroundSurfaceContainer
+            radius: cardOuterRadius + padding
             clip: true
 
             opacity: 0
@@ -139,107 +150,116 @@ PopupWindow {
             menu: submenu.handle
         }
 
-        Layout.minimumWidth: 190
+        Layout.minimumWidth: 210
         spacing: 2
+
+        readonly property bool hasMenuItems: {
+            const values = menuOpener.children.values;
+            for (let i = 0; i < values.length; i++) {
+                if (!isItemSeparator(values[i]))
+                    return true;
+            }
+            return false;
+        }
+
+        function isItemSeparator(entry) {
+            return !entry || entry.isSeparator;
+        }
+
+        function isVisibleSeparator(idx) {
+            const values = menuOpener.children.values;
+            if (idx < 0 || idx >= values.length || !isItemSeparator(values[idx]))
+                return false;
+            if (idx > 0 && isItemSeparator(values[idx - 1]))
+                return false;
+            let hasBefore = false;
+            for (let i = idx - 1; i >= 0; i--) {
+                if (!isItemSeparator(values[i])) {
+                    hasBefore = true;
+                    break;
+                }
+            }
+            if (!hasBefore)
+                return false;
+            for (let i = idx + 1; i < values.length; i++) {
+                if (!isItemSeparator(values[i]))
+                    return true;
+            }
+            return false;
+        }
+
+        function isFirstInGroup(idx) {
+            const values = menuOpener.children.values;
+            if (idx < 0 || idx >= values.length || isItemSeparator(values[idx]))
+                return false;
+            if (idx === 0)
+                return true;
+            return isItemSeparator(values[idx - 1]);
+        }
+
+        function isLastInGroup(idx) {
+            const values = menuOpener.children.values;
+            if (idx < 0 || idx >= values.length || isItemSeparator(values[idx]))
+                return false;
+            if (idx === values.length - 1)
+                return true;
+            return isItemSeparator(values[idx + 1]);
+        }
 
         Loader {
             Layout.fillWidth: true
+            Layout.bottomMargin: submenu.hasMenuItems ? (popupBackground.groupGap - submenu.spacing) : 0
             visible: submenu.isSubMenu
             active: visible
             sourceComponent: RippleButton {
                 id: backButton
-                buttonRadius: popupBackground.radius - popupBackground.padding
-                colBackground: "transparent"
-                colBackgroundHover: Appearance.colors.colLayer3Hover
-                colRipple: Appearance.colors.colLayer3Active
-                horizontalPadding: 12
+                buttonRadius: popupBackground.cardOuterRadius
+                colBackground: popupBackground.cardColor
+                colBackgroundHover: popupBackground.cardHoverColor
+                colRipple: popupBackground.cardRippleColor
+                horizontalPadding: 16
                 implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
-                implicitHeight: 38
+                implicitHeight: 42
 
                 downAction: () => stackView.pop()
 
-                contentItem: RowLayout {
-                    anchors {
-                        verticalCenter: parent.verticalCenter
-                        left: parent.left
-                        right: parent.right
-                        leftMargin: backButton.horizontalPadding
-                        rightMargin: backButton.horizontalPadding
-                    }
-                    spacing: 10
-                    MaterialSymbol {
-                        iconSize: 18
-                        text: "chevron_left"
-                        color: Appearance.colors.colOnSurfaceVariant
-                    }
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: Translation.tr("Back")
-                        font.pixelSize: Appearance.font.pixelSize.small
-                        color: Appearance.colors.colOnSurface
-                    }
+                contentItem: StyledText {
+                    text: Translation.tr("Back")
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.m3colors.m3onSurface
+                    horizontalAlignment: Text.AlignLeft
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
                 }
             }
         }
         RippleButton {
             id: pinEntry
-            buttonRadius: popupBackground.radius - popupBackground.padding
-            colBackground: "transparent"
-            colBackgroundHover: Appearance.colors.colLayer3Hover
-            colRipple: Appearance.colors.colLayer3Active
-            horizontalPadding: 12
+            buttonRadius: popupBackground.cardOuterRadius
+            colBackground: popupBackground.cardColor
+            colBackgroundHover: popupBackground.cardHoverColor
+            colRipple: popupBackground.cardRippleColor
+            horizontalPadding: 16
             implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
-            implicitHeight: 38
+            implicitHeight: 42
             Layout.fillWidth: true
+            Layout.bottomMargin: submenu.hasMenuItems ? (popupBackground.groupGap - submenu.spacing) : 0
 
             visible: root.trayItemId !== undefined && root.trayItemId.length > 0 && stackView.depth === 1
             releaseAction: () => TrayService.togglePin(root.trayItemId);
 
-            contentItem: RowLayout {
-                anchors {
-                    verticalCenter: parent.verticalCenter
-                    left: parent.left
-                    right: parent.right
-                    leftMargin: pinEntry.horizontalPadding
-                    rightMargin: pinEntry.horizontalPadding
-                }
-                spacing: 10
-
-                MaterialSymbol {
-                    iconSize: 18
-                    text: "push_pin"
-                    color: Appearance.colors.colOnSurfaceVariant
-                }
-
-                StyledText {
-                    Layout.fillWidth: true
-                    text: TrayService.isPinned(root.trayItemId) ? Translation.tr("Unpin") : Translation.tr("Pin")
-                    font.pixelSize: Appearance.font.pixelSize.small
-                    color: Appearance.colors.colOnSurface
-                }
+            contentItem: StyledText {
+                text: TrayService.isPinned(root.trayItemId) ? Translation.tr("Unpin") : Translation.tr("Pin")
+                font.pixelSize: Appearance.font.pixelSize.small
+                color: Appearance.m3colors.m3onSurface
+                horizontalAlignment: Text.AlignLeft
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
             }
-        }
-
-        Rectangle {
-            visible: pinEntry.visible && menuOpener.children.values.length > 0
-            Layout.fillWidth: true
-            implicitHeight: 1
-            color: Appearance.colors.colOutlineVariant
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
-            Layout.topMargin: 4
-            Layout.bottomMargin: 4
         }
 
         Repeater {
             id: menuEntriesRepeater
-            property bool iconColumnNeeded: {
-                for (let i = 0; i < menuOpener.children.values.length; i++) {
-                    if (menuOpener.children.values[i].icon.length > 0)
-                        return true;
-                }
-                return false;
-            }
             property bool specialInteractionColumnNeeded: {
                 for (let i = 0; i < menuOpener.children.values.length; i++) {
                     if (menuOpener.children.values[i].buttonType !== QsMenuButtonType.None)
@@ -249,12 +269,21 @@ PopupWindow {
             }
             model: menuOpener.children
             delegate: SysTrayMenuEntry {
+                required property int index
                 required property QsMenuEntry modelData
-                forceIconColumn: menuEntriesRepeater.iconColumnNeeded || pinEntry.visible
                 forceSpecialInteractionColumn: menuEntriesRepeater.specialInteractionColumnNeeded
                 menuEntry: modelData
 
-                buttonRadius: popupBackground.radius - popupBackground.padding
+                isFirstInGroup: submenu.isFirstInGroup(index)
+                isLastInGroup: submenu.isLastInGroup(index)
+                showSeparator: submenu.isVisibleSeparator(index)
+                separatorHeight: popupBackground.groupGap - submenu.spacing * 2
+
+                outerRadius: popupBackground.cardOuterRadius
+                innerRadius: popupBackground.cardInnerRadius
+                cardColor: popupBackground.cardColor
+                cardHoverColor: popupBackground.cardHoverColor
+                cardRippleColor: popupBackground.cardRippleColor
 
                 onDismiss: root.close()
                 onOpenSubmenu: handle => {
