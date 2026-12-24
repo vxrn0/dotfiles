@@ -21,6 +21,9 @@ PopupWindow {
     color: "transparent"
     property real padding: Appearance.sizes.elevationMargin
     property real topOffset: 0
+    property bool isOpen: false
+    property bool closing: false
+    property bool animateSize: false
 
     implicitHeight: {
         let result = 0;
@@ -38,15 +41,45 @@ PopupWindow {
     }
 
     function open() {
+        closeTimer.stop();
+        root.closing = false;
         root.visible = true;
         root.menuOpened(root);
+        Qt.callLater(() => {
+            root.isOpen = true;
+            resizeEnableTimer.restart();
+        });
     }
 
     function close() {
-        root.visible = false;
-        while (stackView.depth > 1)
-            stackView.pop();
-        root.menuClosed();
+        if (root.closing || !root.visible)
+            return;
+        root.closing = true;
+        root.isOpen = false;
+        root.animateSize = false;
+        resizeEnableTimer.stop();
+        closeTimer.restart();
+    }
+
+    Timer {
+        id: resizeEnableTimer
+        interval: 80
+        onTriggered: {
+            if (root.isOpen && !root.closing)
+                root.animateSize = true;
+        }
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 150
+        onTriggered: {
+            root.visible = false;
+            root.closing = false;
+            if (stackView.depth > 1)
+                stackView.pop(null, StackView.Immediate);
+            root.menuClosed();
+        }
     }
 
     MouseArea {
@@ -57,22 +90,8 @@ PopupWindow {
                 stackView.pop();
         }
 
-        StyledRectangularShadow {
-            target: popupBackground
-            opacity: popupBackground.opacity
-        }
-
-        Rectangle {
-            id: popupBackground
-            readonly property real padding: 8
-            readonly property real cardOuterRadius: 16
-            readonly property real cardInnerRadius: 4
-            readonly property real groupGap: 10
-            readonly property color cardColor: Appearance.m3colors.darkmode
-                ? Appearance.m3colors.m3surfaceContainerHigh
-                : Appearance.m3colors.m3surfaceContainerLowest
-            readonly property color cardHoverColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.92)
-            readonly property color cardRippleColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.84)
+        Item {
+            id: popupContainer
             anchors {
                 left: parent.left
                 right: parent.right
@@ -80,52 +99,165 @@ PopupWindow {
                 margins: root.padding
                 topMargin: root.padding + root.topOffset
             }
+            height: popupBackground.implicitHeight
+            transformOrigin: Item.Top
 
-            color: Appearance.m3colors.darkmode
-                ? ColorUtils.transparentize(Appearance.m3colors.m3surfaceContainerLow, Appearance.backgroundTransparency)
-                : Appearance.colors.colBackgroundSurfaceContainer
-            radius: cardOuterRadius + padding
-            clip: true
-
-            opacity: 0
-            Component.onCompleted: opacity = 1
-            implicitWidth: stackView.implicitWidth + popupBackground.padding * 2
-            implicitHeight: stackView.implicitHeight + popupBackground.padding * 2
+            property real yOffset: root.isOpen ? 0 : (root.closing ? -4 : -6)
+            opacity: root.isOpen ? 1 : 0
+            scale: root.isOpen ? 1 : (root.closing ? 0.94 : 0.92)
+            transform: Translate {
+                y: popupContainer.yOffset
+            }
 
             Behavior on opacity {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-            }
-            Behavior on implicitHeight {
-                animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
-            }
-            Behavior on implicitWidth {
-                animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
-            }
-
-            StackView {
-                id: stackView
-                anchors {
-                    fill: parent
-                    margins: popupBackground.padding
+                NumberAnimation {
+                    duration: root.isOpen ? 180 : 140
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.isOpen
+                        ? Appearance.animationCurves.expressiveEffects
+                        : Appearance.animationCurves.emphasizedAccel
                 }
-                pushEnter: NoAnim {}
-                pushExit: NoAnim {}
-                popEnter: NoAnim {}
-                popExit: NoAnim {}
+            }
+            Behavior on scale {
+                NumberAnimation {
+                    duration: root.isOpen ? 320 : 140
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.isOpen
+                        ? Appearance.animationCurves.expressiveDefaultSpatial
+                        : Appearance.animationCurves.emphasizedAccel
+                }
+            }
+            Behavior on yOffset {
+                NumberAnimation {
+                    duration: root.isOpen ? 320 : 140
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.isOpen
+                        ? Appearance.animationCurves.expressiveDefaultSpatial
+                        : Appearance.animationCurves.emphasizedAccel
+                }
+            }
 
-                implicitWidth: currentItem.implicitWidth
-                implicitHeight: currentItem.implicitHeight
+            StyledRectangularShadow {
+                target: popupBackground
+            }
 
-                initialItem: SubMenu {
-                    handle: root.trayItemMenuHandle
+            Rectangle {
+                id: popupBackground
+                readonly property real padding: 8
+                readonly property real cardOuterRadius: 16
+                readonly property real cardInnerRadius: 4
+                readonly property real cardPressedRadius: 12
+                readonly property real groupGap: 10
+                readonly property color cardColor: Appearance.m3colors.darkmode
+                    ? Appearance.m3colors.m3surfaceContainerHigh
+                    : Appearance.m3colors.m3surfaceContainerLowest
+                readonly property color cardHoverColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.92)
+                readonly property color cardRippleColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.84)
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    top: parent.top
+                }
+
+                color: Appearance.m3colors.darkmode
+                    ? ColorUtils.transparentize(Appearance.m3colors.m3surfaceContainerLow, Appearance.backgroundTransparency)
+                    : Appearance.colors.colBackgroundSurfaceContainer
+                radius: cardOuterRadius + padding
+                clip: true
+
+                implicitWidth: stackView.implicitWidth + popupBackground.padding * 2
+                implicitHeight: stackView.implicitHeight + popupBackground.padding * 2
+
+                Behavior on implicitHeight {
+                    enabled: root.animateSize
+                    NumberAnimation {
+                        duration: 320
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                    }
+                }
+                Behavior on implicitWidth {
+                    enabled: root.animateSize
+                    NumberAnimation {
+                        duration: 320
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                    }
+                }
+
+                StackView {
+                    id: stackView
+                    anchors {
+                        fill: parent
+                        margins: popupBackground.padding
+                    }
+                    pushEnter: SharedAxisEnter {
+                        fromX: 30
+                    }
+                    pushExit: SharedAxisExit {
+                        toX: -30
+                    }
+                    popEnter: SharedAxisEnter {
+                        fromX: -30
+                    }
+                    popExit: SharedAxisExit {
+                        toX: 30
+                    }
+
+                    implicitWidth: currentItem.implicitWidth
+                    implicitHeight: currentItem.implicitHeight
+
+                    initialItem: SubMenu {
+                        handle: root.trayItemMenuHandle
+                    }
                 }
             }
         }
     }
 
-    component NoAnim: Transition {
-        NumberAnimation {
-            duration: 0
+    component SharedAxisEnter: Transition {
+        id: enterTransition
+        property real fromX: 30
+        ParallelAnimation {
+            NumberAnimation {
+                property: "x"
+                from: enterTransition.fromX
+                to: 0
+                duration: 300
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
+            }
+            NumberAnimation {
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: 180
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.expressiveEffects
+            }
+        }
+    }
+
+    component SharedAxisExit: Transition {
+        id: exitTransition
+        property real toX: -30
+        ParallelAnimation {
+            NumberAnimation {
+                property: "x"
+                from: 0
+                to: exitTransition.toX
+                duration: 160
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.emphasizedAccel
+            }
+            NumberAnimation {
+                property: "opacity"
+                from: 1
+                to: 0
+                duration: 120
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.emphasizedAccel
+            }
         }
     }
 
@@ -133,16 +265,7 @@ PopupWindow {
         id: submenu
         required property QsMenuHandle handle
         property bool isSubMenu: false
-        property bool shown: false
-        opacity: shown ? 1 : 0
 
-        Behavior on opacity {
-            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-        }
-
-        Component.onCompleted: shown = true
-        StackView.onActivating: shown = true
-        StackView.onDeactivating: shown = false
         StackView.onRemoved: destroy()
 
         QsMenuOpener {
@@ -214,12 +337,44 @@ PopupWindow {
             sourceComponent: RippleButton {
                 id: backButton
                 buttonRadius: popupBackground.cardOuterRadius
+                buttonRadiusPressed: popupBackground.cardPressedRadius
+                rippleDuration: 380
+                rippleFadeDuration: 240
                 colBackground: popupBackground.cardColor
                 colBackgroundHover: popupBackground.cardHoverColor
                 colRipple: popupBackground.cardRippleColor
                 horizontalPadding: 16
                 implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
                 implicitHeight: 42
+
+                Behavior on buttonTopLeftRadius {
+                    NumberAnimation {
+                        duration: 280
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                    }
+                }
+                Behavior on buttonTopRightRadius {
+                    NumberAnimation {
+                        duration: 280
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                    }
+                }
+                Behavior on buttonBottomLeftRadius {
+                    NumberAnimation {
+                        duration: 280
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                    }
+                }
+                Behavior on buttonBottomRightRadius {
+                    NumberAnimation {
+                        duration: 280
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                    }
+                }
 
                 downAction: () => stackView.pop()
 
@@ -236,6 +391,9 @@ PopupWindow {
         RippleButton {
             id: pinEntry
             buttonRadius: popupBackground.cardOuterRadius
+            buttonRadiusPressed: popupBackground.cardPressedRadius
+            rippleDuration: 380
+            rippleFadeDuration: 240
             colBackground: popupBackground.cardColor
             colBackgroundHover: popupBackground.cardHoverColor
             colRipple: popupBackground.cardRippleColor
@@ -244,6 +402,35 @@ PopupWindow {
             implicitHeight: 42
             Layout.fillWidth: true
             Layout.bottomMargin: submenu.hasMenuItems ? (popupBackground.groupGap - submenu.spacing) : 0
+
+            Behavior on buttonTopLeftRadius {
+                NumberAnimation {
+                    duration: 280
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                }
+            }
+            Behavior on buttonTopRightRadius {
+                NumberAnimation {
+                    duration: 280
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                }
+            }
+            Behavior on buttonBottomLeftRadius {
+                NumberAnimation {
+                    duration: 280
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                }
+            }
+            Behavior on buttonBottomRightRadius {
+                NumberAnimation {
+                    duration: 280
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                }
+            }
 
             visible: root.trayItemId !== undefined && root.trayItemId.length > 0 && stackView.depth === 1
             releaseAction: () => TrayService.togglePin(root.trayItemId);
@@ -281,6 +468,7 @@ PopupWindow {
 
                 outerRadius: popupBackground.cardOuterRadius
                 innerRadius: popupBackground.cardInnerRadius
+                pressedRadius: popupBackground.cardPressedRadius
                 cardColor: popupBackground.cardColor
                 cardHoverColor: popupBackground.cardHoverColor
                 cardRippleColor: popupBackground.cardRippleColor

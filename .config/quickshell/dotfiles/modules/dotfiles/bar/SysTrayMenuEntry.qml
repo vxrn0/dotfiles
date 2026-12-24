@@ -17,14 +17,15 @@ Item {
     property real separatorHeight: 6
     property real outerRadius: 16
     property real innerRadius: 4
+    property real pressedRadius: 12
     property color cardColor: Appearance.m3colors.darkmode
         ? Appearance.m3colors.m3surfaceContainerHigh
         : Appearance.m3colors.m3surfaceContainerLowest
     property color cardHoverColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.92)
     property color cardRippleColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.84)
 
-    readonly property real topCornerRadius: root.isFirstInGroup ? root.outerRadius : root.innerRadius
-    readonly property real bottomCornerRadius: root.isLastInGroup ? root.outerRadius : root.innerRadius
+    readonly property real topCornerRadius: root.isFirstInGroup ? root.outerRadius : (button.down ? root.pressedRadius : root.innerRadius)
+    readonly property real bottomCornerRadius: root.isLastInGroup ? root.outerRadius : (button.down ? root.pressedRadius : root.innerRadius)
     readonly property bool hasSpecialInteraction: menuEntry.buttonType !== QsMenuButtonType.None
     readonly property bool entryEnabled: menuEntry?.enabled ?? true
 
@@ -57,6 +58,37 @@ Item {
         buttonTopRightRadius: root.topCornerRadius
         buttonBottomLeftRadius: root.bottomCornerRadius
         buttonBottomRightRadius: root.bottomCornerRadius
+        rippleDuration: 380
+        rippleFadeDuration: 240
+
+        Behavior on buttonTopLeftRadius {
+            NumberAnimation {
+                duration: 280
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+            }
+        }
+        Behavior on buttonTopRightRadius {
+            NumberAnimation {
+                duration: 280
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+            }
+        }
+        Behavior on buttonBottomLeftRadius {
+            NumberAnimation {
+                duration: 280
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+            }
+        }
+        Behavior on buttonBottomRightRadius {
+            NumberAnimation {
+                duration: 280
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+            }
+        }
 
         colBackground: root.cardColor
         colBackgroundHover: root.cardHoverColor
