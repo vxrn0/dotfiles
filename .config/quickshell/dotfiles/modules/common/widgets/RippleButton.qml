@@ -21,6 +21,7 @@ Button {
     property real buttonBottomLeftRadius: root.buttonEffectiveRadius
     property real buttonBottomRightRadius: root.buttonEffectiveRadius
     property int rippleDuration: 1200
+    property int rippleFadeDuration: rippleDuration * 2
     property bool rippleEnabled: true
     property var downAction // When left clicking (down)
     property var releaseAction // When left clicking (release)
@@ -103,7 +104,7 @@ Button {
 
     RippleAnim {
         id: rippleFadeAnim
-        duration: rippleDuration * 2
+        duration: root.rippleFadeDuration
         target: ripple
         property: "opacity"
         to: 0
