@@ -16,6 +16,10 @@ Button {
     property real buttonRadius: Appearance?.rounding?.small ?? 4
     property real buttonRadiusPressed: buttonRadius
     property real buttonEffectiveRadius: root.down ? root.buttonRadiusPressed : root.buttonRadius
+    property real buttonTopLeftRadius: root.buttonEffectiveRadius
+    property real buttonTopRightRadius: root.buttonEffectiveRadius
+    property real buttonBottomLeftRadius: root.buttonEffectiveRadius
+    property real buttonBottomRightRadius: root.buttonEffectiveRadius
     property int rippleDuration: 1200
     property bool rippleEnabled: true
     property var downAction // When left clicking (down)
@@ -139,7 +143,10 @@ Button {
 
     background: Rectangle {
         id: buttonBackground
-        radius: root.buttonEffectiveRadius
+        topLeftRadius: root.buttonTopLeftRadius
+        topRightRadius: root.buttonTopRightRadius
+        bottomLeftRadius: root.buttonBottomLeftRadius
+        bottomRightRadius: root.buttonBottomRightRadius
         implicitHeight: 30
 
         color: root.buttonColor
@@ -152,7 +159,10 @@ Button {
             maskSource: Rectangle {
                 width: buttonBackground.width
                 height: buttonBackground.height
-                radius: root.buttonEffectiveRadius
+                topLeftRadius: root.buttonTopLeftRadius
+                topRightRadius: root.buttonTopRightRadius
+                bottomLeftRadius: root.buttonBottomLeftRadius
+                bottomRightRadius: root.buttonBottomRightRadius
             }
         }
 
