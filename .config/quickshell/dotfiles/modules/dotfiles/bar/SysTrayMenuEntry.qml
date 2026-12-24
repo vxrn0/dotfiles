@@ -17,17 +17,38 @@ Item {
     property real separatorHeight: 6
     property real outerRadius: 16
     property real innerRadius: 4
-    property real pressedRadius: 12
+    property real pressedRadius: 14
     property color cardColor: Appearance.m3colors.darkmode
         ? Appearance.m3colors.m3surfaceContainerHigh
         : Appearance.m3colors.m3surfaceContainerLowest
     property color cardHoverColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.92)
     property color cardRippleColor: ColorUtils.mix(cardColor, Appearance.m3colors.m3onSurface, 0.84)
 
-    readonly property real topCornerRadius: root.isFirstInGroup ? root.outerRadius : (button.down ? root.pressedRadius : root.innerRadius)
-    readonly property real bottomCornerRadius: root.isLastInGroup ? root.outerRadius : (button.down ? root.pressedRadius : root.innerRadius)
+    readonly property real targetTopCornerRadius: root.isFirstInGroup ? root.outerRadius : (button.down ? root.pressedRadius : root.innerRadius)
+    readonly property real targetBottomCornerRadius: root.isLastInGroup ? root.outerRadius : (button.down ? root.pressedRadius : root.innerRadius)
     readonly property bool hasSpecialInteraction: menuEntry.buttonType !== QsMenuButtonType.None
     readonly property bool entryEnabled: menuEntry?.enabled ?? true
+
+    M3Spring {
+        id: topRadiusSpring
+        preset: "fastSpatial"
+        target: root.targetTopCornerRadius
+        visibilityThreshold: 0.05
+    }
+
+    M3Spring {
+        id: bottomRadiusSpring
+        preset: "fastSpatial"
+        target: root.targetBottomCornerRadius
+        visibilityThreshold: 0.05
+    }
+
+    M3Spring {
+        id: pressScaleSpring
+        preset: "fastSpatial"
+        target: button.down ? 0.985 : 1.0
+        visibilityThreshold: 0.001
+    }
 
     signal dismiss()
     signal openSubmenu(handle: QsMenuHandle)
@@ -42,10 +63,10 @@ Item {
         visible: !root.menuEntry.isSeparator && !root.entryEnabled
         anchors.fill: parent
         color: root.cardColor
-        topLeftRadius: root.topCornerRadius
-        topRightRadius: root.topCornerRadius
-        bottomLeftRadius: root.bottomCornerRadius
-        bottomRightRadius: root.bottomCornerRadius
+        topLeftRadius: Math.max(0, topRadiusSpring.value)
+        topRightRadius: Math.max(0, topRadiusSpring.value)
+        bottomLeftRadius: Math.max(0, bottomRadiusSpring.value)
+        bottomRightRadius: Math.max(0, bottomRadiusSpring.value)
     }
 
     RippleButton {
@@ -54,41 +75,14 @@ Item {
         anchors.fill: parent
         enabled: !root.menuEntry.isSeparator && root.entryEnabled
         pointingHandCursor: enabled
-        buttonTopLeftRadius: root.topCornerRadius
-        buttonTopRightRadius: root.topCornerRadius
-        buttonBottomLeftRadius: root.bottomCornerRadius
-        buttonBottomRightRadius: root.bottomCornerRadius
+        scale: pressScaleSpring.value
+        transformOrigin: Item.Center
+        buttonTopLeftRadius: Math.max(0, topRadiusSpring.value)
+        buttonTopRightRadius: Math.max(0, topRadiusSpring.value)
+        buttonBottomLeftRadius: Math.max(0, bottomRadiusSpring.value)
+        buttonBottomRightRadius: Math.max(0, bottomRadiusSpring.value)
         rippleDuration: 380
         rippleFadeDuration: 240
-
-        Behavior on buttonTopLeftRadius {
-            NumberAnimation {
-                duration: 280
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
-            }
-        }
-        Behavior on buttonTopRightRadius {
-            NumberAnimation {
-                duration: 280
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
-            }
-        }
-        Behavior on buttonBottomLeftRadius {
-            NumberAnimation {
-                duration: 280
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
-            }
-        }
-        Behavior on buttonBottomRightRadius {
-            NumberAnimation {
-                duration: 280
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
-            }
-        }
 
         colBackground: root.cardColor
         colBackgroundHover: root.cardHoverColor
