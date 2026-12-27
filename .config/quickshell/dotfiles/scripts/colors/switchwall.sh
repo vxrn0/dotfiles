@@ -111,7 +111,7 @@ prepare_video_wallpaper() {
     max_h="${max_h:-1080}"
 
     local vid_w vid_h
-    read -r vid_w vid_h < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=' ' "$src" 2>/dev/null)
+    IFS=, read -r vid_w vid_h < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$src" 2>/dev/null)
     if [[ -z "$vid_w" || -z "$vid_h" ]] || (( vid_w <= max_w && vid_h <= max_h )); then
         echo "$src"
         return
