@@ -128,8 +128,8 @@ prepare_video_wallpaper() {
 
     tmp_file="${cache_file}.tmp.mp4"
     if ffmpeg -y -v error -i "$src" -an \
-        -vf "scale='min(${max_w},iw)':'min(${max_h},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=fps=min(source_fps\,30)" \
-        -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -movflags +faststart \
+        -vf "scale='min(${max_w},iw)':'min(${max_h},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2" \
+        -r 30 -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -movflags +faststart \
         "$tmp_file" 2>/dev/null && [[ -s "$tmp_file" ]]; then
         mv "$tmp_file" "$cache_file"
         echo "$cache_file"
