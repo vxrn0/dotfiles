@@ -143,6 +143,7 @@ for f in \
     "$REPO/flatpaks.txt" \
     "$REPO/system/dconf.ini" \
     "$REPO/system/zen/zen-themes.json" \
+    "$REPO/system/zen/zen-space-routing.jsonlz4" \
     "$REPO/system/zen/policies.json" \
     "$REPO/system/etc/modules-load.d/i2c-dev.conf" \
     "$REPO/system/etc/systemd/zram-generator.conf" \
@@ -413,6 +414,7 @@ if command -v zen-browser >/dev/null 2>&1; then
         ln -sfn "$HOME/.config/zen/user.js" "$zen_profile/user.js"
         cp -f "$REPO/system/zen/zen-themes.json" "$zen_profile/zen-themes.json"
         cp -f "$REPO/system/zen/customKeys.json" "$zen_profile/customKeys.json"
+        cp -f "$REPO/system/zen/zen-space-routing.jsonlz4" "$zen_profile/zen-space-routing.jsonlz4"
         mkdir -p "$zen_profile/chrome"
         cp -a "$REPO/system/zen/chrome/." "$zen_profile/chrome/"
     fi

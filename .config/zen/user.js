@@ -55,3 +55,5 @@ user_pref("zen.view.compact.enable-at-startup", true);
 user_pref("zen.view.grey-out-inactive-windows", false);
 user_pref("zen.glance.activation-modifiers", "alt");
 user_pref("zen.welcome-screen.seen", true);
+user_pref("browser.link.open_newwindow", 3);
+user_pref("browser.link.open_newwindow.override.external", 3);
