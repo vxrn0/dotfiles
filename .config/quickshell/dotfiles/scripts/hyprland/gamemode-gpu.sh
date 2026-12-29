@@ -36,7 +36,7 @@ sync_hex_layout() {
 
 enable_gamemode() {
     if [ ! -f "$STATE_FILE" ]; then
-        local hex_active=0 mpvpaper_active=0 snowhush_active=0
+        local hex_active=0 mpvpaper_active=0
 
         if systemctl --user is-active --quiet hex.service 2>/dev/null; then
             hex_active=1
@@ -44,21 +44,17 @@ enable_gamemode() {
         if pgrep -x mpvpaper >/dev/null 2>&1; then
             mpvpaper_active=1
         fi
-        if pgrep -x snowhush >/dev/null 2>&1; then
-            snowhush_active=1
-        fi
 
-        printf 'hex_active=%d\nmpvpaper_active=%d\nsnowhush_active=%d\n' \
-            "$hex_active" "$mpvpaper_active" "$snowhush_active" > "$STATE_FILE"
+        printf 'hex_active=%d\nmpvpaper_active=%d\n' \
+            "$hex_active" "$mpvpaper_active" > "$STATE_FILE"
     fi
 
     systemctl --user stop hex.service >/dev/null 2>&1 || true
     kill_mpvpaper
-    pkill -x snowhush 2>/dev/null || true
 }
 
 disable_gamemode() {
-    local hex_active=0 mpvpaper_active=0 snowhush_active=0
+    local hex_active=0 mpvpaper_active=0
     local restore_script="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/custom/scripts/__restore_video_wallpaper.sh"
 
     if [ -f "$STATE_FILE" ]; then
@@ -66,7 +62,6 @@ disable_gamemode() {
             case "$k" in
                 hex_active) hex_active="$v" ;;
                 mpvpaper_active) mpvpaper_active="$v" ;;
-                snowhush_active) snowhush_active="$v" ;;
             esac
         done < "$STATE_FILE"
         rm -f "$STATE_FILE"
@@ -79,12 +74,6 @@ disable_gamemode() {
 
     if [ "$mpvpaper_active" = "1" ] && [ -x "$restore_script" ] && ! pgrep -x mpvpaper >/dev/null 2>&1; then
         "$restore_script" >/dev/null 2>&1 9>&- &
-    fi
-
-    if [ "$snowhush_active" = "1" ] && command -v snowhush >/dev/null 2>&1; then
-        if ! pgrep -x snowhush >/dev/null 2>&1; then
-            nohup snowhush >/dev/null 2>&1 9>&- &
-        fi
     fi
 }
 
