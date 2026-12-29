@@ -40,7 +40,7 @@ check_shell() {
 
 for c in Hyprland hyprctl hypridle hyprlock qs foot fish starship cliphist grim slurp \
          wl-copy wl-paste matugen jq tesseract wf-recorder brightnessctl btop \
-         hex snowhush zen-browser wtype uvx codex claude gemini opencode; do
+         hex zen-browser wtype uvx codex claude gemini opencode; do
     check "command $c" command -v "$c"
 done
 
@@ -62,7 +62,6 @@ for f in \
     "$HOME/.config/foot/foot.ini" \
     "$HOME/.config/foot/colors.ini" \
     "$HOME/.config/fish/config.fish" \
-    "$HOME/.config/snowhush/settings" \
     "$HOME/.config/chrome-flags.conf" \
     "$HOME/.config/code-flags.conf" \
     "$HOME/.config/darklyrc" \
