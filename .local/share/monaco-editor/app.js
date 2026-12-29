@@ -805,20 +805,22 @@
       window.addEventListener("mouseup", onUp);
     };
 
-    // Global shortcuts
+    // Global shortcuts (match physical e.code so they work on non-Latin layouts like RU)
     window.addEventListener("keydown", (e) => {
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); saveActive(); }
-      else if (mod && e.key.toLowerCase() === "p" && e.shiftKey) { e.preventDefault(); openPalette("cmd"); }
-      else if (mod && e.key.toLowerCase() === "p") { e.preventDefault(); openPalette("quick"); }
-      else if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); openPalette("path"); }
-      else if (mod && e.key.toLowerCase() === "b") { e.preventDefault(); setSidebarOpen(!state.sidebarOpen); }
-      else if (mod && e.key.toLowerCase() === "w") { e.preventDefault(); closeTab(state.activePath); }
+      const key = e.key.toLowerCase();
+      const code = e.code;
+      if (mod && (code === "KeyS" || key === "s")) { e.preventDefault(); saveActive(); }
+      else if (mod && (code === "KeyP" || key === "p") && e.shiftKey) { e.preventDefault(); openPalette("cmd"); }
+      else if (mod && (code === "KeyP" || key === "p")) { e.preventDefault(); openPalette("quick"); }
+      else if (mod && (code === "KeyO" || key === "o")) { e.preventDefault(); openPalette("path"); }
+      else if (mod && (code === "KeyB" || key === "b")) { e.preventDefault(); setSidebarOpen(!state.sidebarOpen); }
+      else if (mod && (code === "KeyW" || key === "w")) { e.preventDefault(); closeTab(state.activePath); }
       else if (mod && e.key === "Tab") { e.preventDefault(); cycleTab(e.shiftKey ? -1 : 1); }
       else if (mod && (e.key === "=" || e.key === "+")) { e.preventDefault(); setFontSize(state.fontSize + 1); }
       else if (mod && e.key === "-") { e.preventDefault(); setFontSize(state.fontSize - 1); }
       else if (mod && e.key === "0") { e.preventDefault(); setFontSize(14); }
-      else if (e.altKey && e.key.toLowerCase() === "z") { e.preventDefault(); toggleWrap(); }
+      else if (e.altKey && (code === "KeyZ" || key === "z")) { e.preventDefault(); toggleWrap(); }
     });
   }
 
