@@ -9,6 +9,7 @@ import { gzipSync } from "node:zlib";
 
 const ROOT = new URL(".", import.meta.url).pathname;
 const PORT = 8765;
+const IDLE_TIMEOUT_MS = 180_000;
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -97,7 +98,39 @@ async function listAllFiles(rootDir) {
 }
 
 // Local single-user editor; no auth, 127.0.0.1 only. shortcut: no path sandbox, add one if the port is ever exposed
-createServer(async (req, res) => {
+let activeRequests = 0;
+let idleTimer = null;
+let server = null;
+
+function scheduleIdleExit() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (activeRequests > 0) {
+      scheduleIdleExit();
+      return;
+    }
+    server?.closeAllConnections?.();
+    server?.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  }, IDLE_TIMEOUT_MS);
+}
+
+server = createServer(async (req, res) => {
+  activeRequests++;
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+  let finished = false;
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    activeRequests = Math.max(0, activeRequests - 1);
+    if (activeRequests === 0) scheduleIdleExit();
+  };
+  res.once("finish", done);
+  res.once("close", done);
+
   const url = new URL(req.url, "http://x");
   const q = resolve(url.searchParams.get("path") || ".");
 
@@ -312,4 +345,6 @@ createServer(async (req, res) => {
     res.statusCode = 404;
     res.end("not found");
   }
-}).listen(PORT, "127.0.0.1");
+}).listen(PORT, "127.0.0.1", () => {
+  scheduleIdleExit();
+});
