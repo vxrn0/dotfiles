@@ -59,6 +59,11 @@
     const t = activeTab();
     document.title = "monaco" + (t ? ": " + basename(t.path) : "") + (t?.dirty ? " ●" : "");
     $("name").textContent = t ? relPath(t.path, state.root) : "";
+    const saveBtn = $("btn-save");
+    if (saveBtn) {
+      saveBtn.disabled = !t;
+      saveBtn.classList.toggle("dirty", Boolean(t?.dirty));
+    }
   };
 
   const apiJson = async (url, opts) => {
@@ -754,6 +759,7 @@
     $("toggle-sidebar").onclick = () => setSidebarOpen(!state.sidebarOpen);
     $("branch").onclick = () => setSidePane("git");
     $("btn-quick").onclick = () => openPalette("quick");
+    $("btn-save").onclick = saveActive;
     $("btn-diff").onclick = () => setDiffMode(!state.diffMode);
     $("btn-wrap").onclick = toggleWrap;
     $("btn-open").onclick = () => openPalette("path");
