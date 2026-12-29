@@ -2,7 +2,6 @@
 hl.on("hyprland.start", function ()
 
     -- Bar, wallpaper
-    hl.exec_cmd("$HOME/.config/hypr/hyprland/scripts/start_geoclue_agent.sh")
     hl.exec_cmd("qs -c $qsConfig")
     hl.exec_cmd("$HOME/.config/hypr/custom/scripts/__restore_video_wallpaper.sh")
     hl.exec_cmd("$HOME/.config/hypr/hyprland/scripts/hex-sync-layout.sh")

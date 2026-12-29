@@ -32,7 +32,6 @@ firefoxpwa
 fish
 flatpak
 foot
-geoclue
 git
 git-filter-repo
 github-cli
