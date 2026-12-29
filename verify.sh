@@ -94,7 +94,6 @@ check_shell "[ \"\$(dconf read /org/gnome/desktop/interface/color-scheme 2>/dev/
 check_shell "[ \"\$(dconf read /org/gnome/desktop/interface/cursor-theme 2>/dev/null)\" = \"'Bibata-Modern-Classic'\" ]" "dconf cursor theme"
 check "sddm enabled" systemctl is-enabled sddm
 check "networkmanager enabled" systemctl is-enabled NetworkManager
-check "bluetooth enabled" systemctl is-enabled bluetooth
 check "fstrim.timer enabled" systemctl is-enabled fstrim.timer
 check "hex service enabled" systemctl --user is-enabled hex.service
 check "ydotool service enabled" systemctl --user is-enabled ydotool.service

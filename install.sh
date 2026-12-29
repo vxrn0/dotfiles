@@ -254,7 +254,7 @@ install opencode plugins (~/.config/opencode)
 configure Zen Browser policies and profile (user.js, Transparent Zen theme, customKeys)
 load dconf desktop/GTK/Nautilus settings
 add user to i2c, video, input, docker, libvirt groups (where present)
-enable system services (sddm, NetworkManager, bluetooth, fstrim.timer, systemd-timesyncd)
+enable system services (sddm, NetworkManager, fstrim.timer, systemd-timesyncd)
 enable user services (hex.service, ydotool.service, cliphist-prune.timer, pipewire, wireplumber, gnome-keyring, xdg-user-dirs)
 generate Adwaita-Matugen icon theme from seed palette (or run matugen on saved wallpaper)
 EOF
@@ -441,7 +441,7 @@ else
     echo "sddm is not installed, not enabling the display manager" >&2
     FAILED+=("sddm")
 fi
-sudo systemctl enable NetworkManager bluetooth fstrim.timer systemd-timesyncd
+sudo systemctl enable NetworkManager fstrim.timer systemd-timesyncd
 
 enable_user_unit() {
     local unit="$1"
