@@ -254,7 +254,7 @@ install opencode plugins (~/.config/opencode)
 configure Zen Browser policies and profile (user.js, Transparent Zen theme, customKeys)
 load dconf desktop/GTK/Nautilus settings
 add user to i2c, video, input, docker, libvirt groups (where present)
-enable system services (sddm, NetworkManager, fstrim.timer, systemd-timesyncd)
+enable system services (greetd, NetworkManager, fstrim.timer, systemd-timesyncd)
 enable user services (hex.service, ydotool.service, cliphist-prune.timer, pipewire, wireplumber, gnome-keyring, xdg-user-dirs)
 generate Adwaita-Matugen icon theme from seed palette (or run matugen on saved wallpaper)
 EOF
@@ -314,7 +314,24 @@ done
 say "system configs"
 sudo install -Dm644 "$REPO/system/etc/modules-load.d/i2c-dev.conf" /etc/modules-load.d/i2c-dev.conf
 sudo install -Dm644 "$REPO/system/etc/systemd/zram-generator.conf" /etc/systemd/zram-generator.conf
-sudo install -Dm644 "$REPO/system/etc/sddm.conf.d/20-pixie.conf" /etc/sddm.conf.d/20-pixie.conf
+sudo install -Dm644 "$REPO/system/etc/greetd/config.toml" /etc/greetd/config.toml
+sudo install -Dm644 "$REPO/system/etc/greetd/hyprland.lua" /etc/greetd/hyprland.lua
+sudo rm -rf /etc/greetd/quickshell
+sudo cp -a "$REPO/system/etc/greetd/quickshell" /etc/greetd/quickshell
+sudo cp -a "$REPO/.config/quickshell/dotfiles/modules/common/widgets/shapes" /etc/greetd/quickshell/shapes
+sudo install -Dm644 "$REPO/.local/share/fonts/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf" \
+    /etc/greetd/quickshell/fonts/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf
+sudo install -Dm644 "$REPO/.local/share/fonts/material-symbols-filled/MaterialSymbolsRoundedFilled.ttf" \
+    /etc/greetd/quickshell/fonts/MaterialSymbolsRoundedFilled.ttf
+if [ -f "$HOME/.local/state/quickshell/user/generated/colors.json" ]; then
+    sudo install -Dm644 "$HOME/.local/state/quickshell/user/generated/colors.json" /etc/greetd/colors.json
+fi
+if [ -f "$HOME/.config/dotfiles/config.json" ]; then
+    wp="$(jq -r '.wallpaper.path // empty' "$HOME/.config/dotfiles/config.json" 2>/dev/null || true)"
+    if [ -n "$wp" ] && [ -f "$wp" ]; then
+        sudo install -Dm644 "$wp" /etc/greetd/wallpaper
+    fi
+fi
 sudo install -Dm644 "$REPO/system/etc/X11/xorg.conf.d/00-keyboard.conf" /etc/X11/xorg.conf.d/00-keyboard.conf
 sudo install -Dm644 "$REPO/system/etc/modprobe.d/hid_apple.conf" /etc/modprobe.d/hid_apple.conf
 if [ "$HAS_NVIDIA" -eq 1 ]; then
@@ -354,9 +371,8 @@ fi
 chmod +x "$HOME/.local/bin/"* "$HOME/.config/hypr/hyprland/scripts/"* "$HOME/.config/matugen/scripts/"* 2>/dev/null || true
 echo "previous config saved to $backup"
 
-say "fonts and login theme"
+say "fonts"
 fc-cache -f >/dev/null
-sudo cp -a "$REPO/sddm/pixie" /usr/share/sddm/themes/
 
 say "patched foot"
 "$REPO/foot/build.sh" || FAILED+=("foot-patched")
@@ -435,11 +451,12 @@ for grp in i2c video input docker libvirt; do
         sudo usermod -aG "$grp" "$USER" || true
     fi
 done
-if systemctl list-unit-files sddm.service >/dev/null 2>&1; then
-    sudo systemctl enable sddm
+if systemctl list-unit-files greetd.service >/dev/null 2>&1; then
+    sudo systemctl disable sddm >/dev/null 2>&1 || true
+    sudo systemctl enable greetd
 else
-    echo "sddm is not installed, not enabling the display manager" >&2
-    FAILED+=("sddm")
+    echo "greetd is not installed, not enabling the display manager" >&2
+    FAILED+=("greetd")
 fi
 sudo systemctl enable NetworkManager fstrim.timer systemd-timesyncd
 

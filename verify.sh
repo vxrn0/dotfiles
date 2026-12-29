@@ -77,10 +77,11 @@ for f in \
     "$HOME/.local/share/monaco-editor/server.mjs" \
     "$HOME/.local/lib/hyprland/dynamic-cursors.so" \
     "$HOME/.config/quickshell/dotfiles/shell.qml" \
-    "/usr/share/sddm/themes/pixie/Main.qml" \
+    "/etc/greetd/config.toml" \
+    "/etc/greetd/hyprland.lua" \
+    "/etc/greetd/quickshell/shell.qml" \
     "/etc/modules-load.d/i2c-dev.conf" \
     "/etc/systemd/zram-generator.conf" \
-    "/etc/sddm.conf.d/20-pixie.conf" \
     "/etc/X11/xorg.conf.d/00-keyboard.conf" \
     "/etc/zen-browser/policies/policies.json"
 do
@@ -92,7 +93,7 @@ check_shell "fc-match -f '%{file}' 'Material Symbols Rounded' | grep -q ttf" "ma
 check_shell "fc-list | grep -qi 'google sans flex'" "google sans flex installed"
 check_shell "[ \"\$(dconf read /org/gnome/desktop/interface/color-scheme 2>/dev/null)\" = \"'prefer-dark'\" ]" "dconf dark theme"
 check_shell "[ \"\$(dconf read /org/gnome/desktop/interface/cursor-theme 2>/dev/null)\" = \"'Bibata-Modern-Classic'\" ]" "dconf cursor theme"
-check "sddm enabled" systemctl is-enabled sddm
+check "greetd enabled" systemctl is-enabled greetd
 check "networkmanager enabled" systemctl is-enabled NetworkManager
 check "fstrim.timer enabled" systemctl is-enabled fstrim.timer
 check "hex service enabled" systemctl --user is-enabled hex.service
