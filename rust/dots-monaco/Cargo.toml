@@ -1,0 +1,13 @@
+[package]
+name = "dots-monaco"
+version = "0.1.0"
+edition = "2021"
+description = "Rust replacement for monaco-editor/server.mjs and .local/bin/monaco"
+
+[[bin]]
+name = "dots-monaco"
+path = "src/main.rs"
+
+[dependencies]
+flate2 = "1"
+serde_json = "1"
