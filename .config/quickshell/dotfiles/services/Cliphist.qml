@@ -24,7 +24,7 @@ Singleton {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: Quickshell.execDetached(["bash", `${Directories.scriptPath}/clipboard/prune.sh`])
+        onTriggered: Quickshell.execDetached(["dots-prune"])
     }
     property var _preparedCache: null
     onEntriesChanged: _preparedCache = null

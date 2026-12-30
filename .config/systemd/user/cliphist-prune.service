@@ -3,4 +3,4 @@ Description=Prune clipboard history older than three days
 
 [Service]
 Type=oneshot
-ExecStart=%h/.config/quickshell/dotfiles/scripts/clipboard/prune.sh
+ExecStart=%h/.local/bin/dots-prune
