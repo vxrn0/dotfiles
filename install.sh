@@ -337,6 +337,10 @@ sudo install -Dm644 "$REPO/system/etc/X11/xorg.conf.d/00-keyboard.conf" /etc/X11
 sudo install -Dm644 "$REPO/system/etc/modprobe.d/hid_apple.conf" /etc/modprobe.d/hid_apple.conf
 if [ "$HAS_NVIDIA" -eq 1 ]; then
     sudo install -Dm644 "$REPO/system/etc/modprobe.d/nvidia.conf" /etc/modprobe.d/nvidia.conf
+    if ! cmp -s "$REPO/system/etc/mkinitcpio.conf.d/nvidia-kms.conf" /etc/mkinitcpio.conf.d/nvidia-kms.conf 2>/dev/null; then
+        sudo install -Dm644 "$REPO/system/etc/mkinitcpio.conf.d/nvidia-kms.conf" /etc/mkinitcpio.conf.d/nvidia-kms.conf
+        sudo mkinitcpio -P
+    fi
 fi
 
 say "configs"
