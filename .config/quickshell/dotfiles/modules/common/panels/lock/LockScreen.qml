@@ -39,7 +39,7 @@ Scope {
             environment: ({
                 "UNLOCK_PASSWORD": lockContext.currentText
             }),
-            command: ["dots-keyring-unlock"]
+            command: ["dots", "ctl", "keyring", "unlock"]
         })
     }
 

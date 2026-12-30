@@ -92,7 +92,7 @@ Rectangle {
                 colBackground: Appearance.colors.colLayer2
                 colBackgroundHover: Appearance.colors.colLayer2Hover
                 onClicked: Quickshell.execDetached([
-                    Directories.wallpaperSwitchScriptPath,
+                    "dots", "theme", "switch",
                     "--mode", root.dark ? "light" : "dark",
                     "--noswitch"
                 ])

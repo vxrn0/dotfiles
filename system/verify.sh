@@ -44,9 +44,7 @@ for c in Hyprland hyprctl hypridle hyprlock qs foot fish starship cliphist grim 
     check "command $c" command -v "$c"
 done
 
-for b in foot dots-applycolor dots-colors dots-hyprconfig dots-keyring-is-unlocked \
-         dots-keyring-unlock dots-material-code dots-prune dots-recognize \
-         dots-record dots-regions dots-theme dots-thumbnails; do
+for b in foot dots; do
     check_file "$HOME/.local/bin/$b" "$b"
 done
 
@@ -74,10 +72,6 @@ for f in \
     "$HOME/.local/share/applications/monaco.desktop" \
     "$HOME/.config/dotfiles/config.json" \
     "$HOME/.local/bin/monaco" \
-    "$HOME/.local/bin/dots-monaco" \
-    "$HOME/.local/bin/dots-cover" \
-    "$HOME/.local/bin/dots-recolor" \
-    "$HOME/.local/bin/dots-gamemode" \
     "$HOME/.local/lib/hyprland/dynamic-cursors.so" \
     "$HOME/.config/quickshell/dotfiles/shell.qml" \
     "/etc/greetd/config.toml" \

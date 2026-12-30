@@ -24,7 +24,7 @@ Singleton {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: Quickshell.execDetached(["dots-prune"])
+        onTriggered: Quickshell.execDetached(["dots", "ctl", "clip-prune"])
     }
     property var _preparedCache: null
     onEntriesChanged: _preparedCache = null

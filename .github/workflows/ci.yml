@@ -22,13 +22,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends bubblewrap jq libturbojpeg0-dev
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
-      - name: Run cargo test across all crates
-        run: |
-          for dir in rust rust/dots-*; do
-            echo "::group::cargo test ($dir)"
-            cargo test --manifest-path "$dir/Cargo.toml" --locked
-            echo "::endgroup::"
-          done
+      - name: Run cargo test
+        run: cargo test --manifest-path rust/Cargo.toml --locked
 
   config-and-scripts:
     name: Configs, Lua runtime, and scripts

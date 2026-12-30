@@ -138,7 +138,7 @@ Singleton {
                 property string taskManager: "plasma-systemmonitor --page-name Processes"
                 property string terminal: "foot" // This is only for shell actions
                 property string update: "foot -H fish -i -c 'pkexec pacman -Syu'"
-                property string volumeMixer: `dots-launch "pavucontrol-qt" "pavucontrol"`
+                property string volumeMixer: `dots ctl launch "pavucontrol-qt" "pavucontrol"`
             }
 
             property JsonObject bar: JsonObject {

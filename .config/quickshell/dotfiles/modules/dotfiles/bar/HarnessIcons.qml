@@ -21,7 +21,7 @@ RowLayout {
 
     Process {
         id: probe
-        command: ["dots-harness-active"]
+        command: ["dots", "ctl", "harness-active"]
         stdout: SplitParser {
             onRead: line => {
                 const next = Object.assign({}, root.found);

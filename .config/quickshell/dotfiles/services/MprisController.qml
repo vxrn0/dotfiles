@@ -72,7 +72,7 @@ Singleton {
 		if (src.includes(Directories.coverArt))
 			return src.startsWith("/") ? "file://" + src : src;
 		const target = Directories.coverArt + "/" + Qt.md5(src);
-		enqueueArtJob(src, target, ["dots-cover", "--url", src, "--target", target]);
+		enqueueArtJob(src, target, ["dots", "media", "cover", "--url", src, "--target", target]);
 		return root.cachedArtMap[src] ?? "";
 	}
 
@@ -87,7 +87,7 @@ Singleton {
 			return "";
 		const target = Directories.coverArt + "/meta_" + Qt.md5(key);
 		enqueueArtJob(key, target, [
-			"dots-cover", "--lookup",
+			"dots", "media", "cover", "--lookup",
 			"--title", title ?? "",
 			"--artist", artist ?? "",
 			"--album", album ?? "",

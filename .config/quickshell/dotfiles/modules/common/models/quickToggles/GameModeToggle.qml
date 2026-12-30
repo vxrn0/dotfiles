@@ -26,7 +26,7 @@ QuickToggleModel {
                 "decoration:rounding": 0,
                 "general:allow_tearing": 1
             });
-            Quickshell.execDetached(["dots-gamemode", "on"]);
+            Quickshell.execDetached(["dots", "ctl", "gamemode", "on"]);
         } else {
             HyprlandConfig.resetMany([ //
                 "animations:enabled", //
@@ -39,7 +39,7 @@ QuickToggleModel {
                 "decoration:rounding", //
                 "general:allow_tearing", //
             ]);
-            Quickshell.execDetached(["dots-gamemode", "off"]);
+            Quickshell.execDetached(["dots", "ctl", "gamemode", "off"]);
         }
     }
 

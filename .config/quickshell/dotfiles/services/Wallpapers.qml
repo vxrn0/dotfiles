@@ -15,8 +15,8 @@ pragma ComponentBehavior: Bound
 Singleton {
     id: root
 
-    property string thumbgenScriptPath: "dots-thumbnails"
-    property string generateThumbnailsMagickScriptPath: "dots-thumbnails"
+    property string thumbgenScriptPath: "dots media thumbnails"
+    property string generateThumbnailsMagickScriptPath: "dots media thumbnails"
     property alias directory: folderModel.folder
     readonly property string effectiveDirectory: FileUtils.trimFileProtocol(folderModel.folder.toString())
     // Open where the current wallpaper lives; that is the folder the user actually browses
@@ -41,12 +41,12 @@ Singleton {
     function load () {} // For forcing initialization
     
     function openFallbackPicker(darkMode = Appearance.m3colors.darkmode) {
-        Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light"]);
+        Quickshell.execDetached(["dots", "theme", "switch", "--mode", darkMode ? "dark" : "light"]);
     }
 
     function apply(path, darkMode = Appearance.m3colors.darkmode) {
         if (!path || path.length === 0) return;
-        Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light", "--image", path]);
+        Quickshell.execDetached(["dots", "theme", "switch", "--mode", darkMode ? "dark" : "light", "--image", path]);
         root.changed()
     }
 

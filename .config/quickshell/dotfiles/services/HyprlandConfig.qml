@@ -16,7 +16,7 @@ Singleton {
     
     signal reloaded()
 
-    readonly property string configuratorScriptPath: "dots-hyprconfig"
+    readonly property string configuratorScriptPath: "dots ctl hyprconfig"
     readonly property string shellOverridesPath: FileUtils.trimFileProtocol(`${Directories.config}/hypr/hyprland/shellOverrides/main.lua`)
 
     function set(key: string, value: var) {

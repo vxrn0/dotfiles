@@ -68,7 +68,7 @@ hl.bind("CTRL + SUPER + T", hl.dsp.global("quickshell:wallpaperSelectorToggle"),
     { description = "Shell: Change wallpaper" })
 hl.bind("CTRL + SUPER + SHIFT + D", hl.dsp.global("quickshell:toggleLightDark"),
     { description = "Shell: Toggle light/dark mode" })
-hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qsIsAlive .. " || dots-theme"))
+hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qsIsAlive .. " || dots theme switch"))
 hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd("killall ydotool qs quickshell; qs -c $qsConfig &"),
     { description = "Shell: Restart widgets" })
 
@@ -87,7 +87,7 @@ hl.bind("SUPER + SHIFT + X", hl.dsp.global("quickshell:regionOcr"),
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a -z -n"),
     { description = "Utilities: Pick color #RRGGBB >> clipboard" })
 --# Voice dictation
-hl.bind("ALT + Space", hl.dsp.exec_cmd("dots-hex-dictate"),
+hl.bind("ALT + Space", hl.dsp.exec_cmd("dots ctl hex-dictate"),
     { description = "Utilities: Toggle voice dictation" })
 --# Hypruse emergency stop
 hl.bind("SUPER + SHIFT + BackSpace", hl.dsp.exec_cmd("uvx hypruse stop"),
@@ -97,8 +97,8 @@ hl.bind("SUPER + SHIFT + R", hl.dsp.global("quickshell:regionRecordWithSound"),
     { locked = true, description = "Utilities: Record region (with sound)" })
 hl.bind("SUPER + ALT + R", hl.dsp.global("quickshell:regionRecord"),
     { locked = true, description = "Utilities: Record region (no sound)" })
-hl.bind("CTRL + ALT + R", hl.dsp.exec_cmd("dots-record --fullscreen"), { locked = true })
-hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.exec_cmd("dots-record --fullscreen --sound"),
+hl.bind("CTRL + ALT + R", hl.dsp.exec_cmd("dots media record --fullscreen"), { locked = true })
+hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.exec_cmd("dots media record --fullscreen --sound"),
     { locked = true, description = "Utilities: Record screen (with sound)" })
 --# Fullscreen screenshot
 local grimhyprctl = "grim -o \"$(hyprctl activeworkspace -j | jq -r '.monitor')\""

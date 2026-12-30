@@ -59,7 +59,7 @@
     "taskManager": "plasma-systemmonitor --page-name Processes",
     "terminal": "foot",
     "update": "foot -H fish -i -c 'pkexec pacman -Syu'",
-    "volumeMixer": "dots-launch \"pavucontrol-qt\" \"pavucontrol\""
+    "volumeMixer": "dots ctl launch \"pavucontrol-qt\" \"pavucontrol\""
   },
   "audio": {
     "protection": {

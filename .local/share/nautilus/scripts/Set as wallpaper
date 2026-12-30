@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 file="${NAUTILUS_SCRIPT_SELECTED_FILE_PATHS%%$'\n'*}"
 [[ -f "$file" ]] || exit 1
-exec dots-theme "$file"
+exec dots theme switch "$file"

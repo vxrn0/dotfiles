@@ -212,7 +212,7 @@ PanelWindow {
     onPreparationDoneChanged: {
         if (!preparationDone) return;
         if (root.isRecording && root.recordingShouldStop) {
-            Quickshell.execDetached([Directories.recordScriptPath]);
+            Quickshell.execDetached(["dots", "media", "record"]);
             root.dismiss();
             return;
         }
@@ -222,7 +222,7 @@ PanelWindow {
     Process {
         id: imageDetectionProcess
         command: [
-            "dots-regions",
+            "dots", "media", "regions",
             "--hyprctl",
             "--image", root.screenshotPath,
             "--max-width", `${Math.round(root.screen.width * root.falsePositivePreventionRatio)}`,

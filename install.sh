@@ -388,19 +388,10 @@ say "cursor plugin"
 say "rust backend"
 mkdir -p "$HOME/.local/bin"
 if ( cd "$REPO/rust" && cargo build --release ); then
-    cp -f "$REPO/rust/target/release/dots-theme" "$HOME/.local/bin/"
+    cp -f "$REPO/rust/target/release/dots" "$HOME/.local/bin/"
 else
-    FAILED+=("dots-theme")
+    FAILED+=("dots")
 fi
-for crate in "$REPO/rust"/dots-*; do
-    [ -f "$crate/Cargo.toml" ] || continue
-    if ( cd "$crate" && cargo build --release ); then
-        find "$crate/target/release" -maxdepth 1 -type f -executable -name 'dots-*' ! -name '*.d' \
-            -exec cp -f {} "$HOME/.local/bin/" \;
-    else
-        FAILED+=("$(basename "$crate")")
-    fi
-done
 
 say "node CLI tools and editor"
 mkdir -p "$HOME/.local/node"
@@ -488,7 +479,7 @@ PRIMARY_FRONT=#afc6ff
 PRIMARY_HIGHLIGHT=#d9e2ff
 PRIMARY_TAB=#405f90
 EOF
-        dots-recolor || true
+        "$HOME/.local/bin/dots" theme recolor || true
         echo "no wallpaper set, colors stay as the committed seeds"
     fi
 fi

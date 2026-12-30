@@ -92,7 +92,7 @@ Singleton {
 
     Process {
         id: getData
-        command: ["dots-keyring-try-lookup"]
+        command: ["dots", "ctl", "keyring", "lookup"]
         stdout: StdioCollector {
             id: keyringDataOutputCollector
             onStreamFinished: {
