@@ -74,7 +74,10 @@ for f in \
     "$HOME/.local/share/applications/monaco.desktop" \
     "$HOME/.config/dotfiles/config.json" \
     "$HOME/.local/bin/monaco" \
-    "$HOME/.local/share/monaco-editor/server.mjs" \
+    "$HOME/.local/bin/dots-monaco" \
+    "$HOME/.local/bin/dots-cover" \
+    "$HOME/.local/bin/dots-recolor" \
+    "$HOME/.local/bin/dots-gamemode" \
     "$HOME/.local/lib/hyprland/dynamic-cursors.so" \
     "$HOME/.config/quickshell/dotfiles/shell.qml" \
     "/etc/greetd/config.toml" \

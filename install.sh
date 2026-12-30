@@ -488,7 +488,7 @@ PRIMARY_FRONT=#afc6ff
 PRIMARY_HIGHLIGHT=#d9e2ff
 PRIMARY_TAB=#405f90
 EOF
-        bash "$HOME/.config/matugen/scripts/recolor-icons.sh" || true
+        dots-recolor || true
         echo "no wallpaper set, colors stay as the committed seeds"
     fi
 fi
