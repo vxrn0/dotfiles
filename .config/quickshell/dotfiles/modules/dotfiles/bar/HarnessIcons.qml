@@ -21,7 +21,7 @@ RowLayout {
 
     Process {
         id: probe
-        command: ["bash", `${FileUtils.trimFileProtocol(Directories.scriptPath)}/ai/harness-active.sh`]
+        command: ["dots-harness-active"]
         stdout: SplitParser {
             onRead: line => {
                 const next = Object.assign({}, root.found);
