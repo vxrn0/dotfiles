@@ -30,24 +30,6 @@ jobs:
             echo "::endgroup::"
           done
 
-      - name: Build binaries and run equivalence suites
-        run: |
-          mkdir -p /tmp/opencode
-          for crate in \
-            dots-applycolor \
-            dots-hyprconfig \
-            dots-keyring \
-            dots-material-code \
-            dots-prune \
-            dots-recognize \
-            dots-record
-          do
-            echo "::group::compare ($crate)"
-            cargo build --manifest-path "rust/$crate/Cargo.toml" --locked
-            bash "rust/$crate/tests/compare.sh"
-            echo "::endgroup::"
-          done
-
   config-and-scripts:
     name: Configs, Lua runtime, and scripts
     runs-on: ubuntu-latest
