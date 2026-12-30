@@ -130,14 +130,18 @@ Scope {
         }
     }
 
+    property bool startupInitDone: false
+
     function initIfReady() {
-        if (!Config.ready || !Persistent.ready) return;
+        if (root.startupInitDone || !Config.ready || !Persistent.ready) return;
+        root.startupInitDone = true;
         if (Config.options.lock.launchOnStartup && Persistent.isNewHyprlandInstance) {
             root.lock();
         } else {
             KeyringStorage.fetchKeyringData();
         }
     }
+    Component.onCompleted: root.initIfReady()
     Connections {
         target: Config
         function onReadyChanged() {

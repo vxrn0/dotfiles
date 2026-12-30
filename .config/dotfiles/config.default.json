@@ -170,7 +170,7 @@
       "radius": 100
     },
     "centerClock": true,
-    "launchOnStartup": false,
+    "launchOnStartup": true,
     "materialShapeChars": true,
     "security": {
       "requirePasswordToPower": false,

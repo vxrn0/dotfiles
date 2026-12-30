@@ -240,7 +240,7 @@ Singleton {
 
             property JsonObject lock: JsonObject {
                 property bool useHyprlock: false
-                property bool launchOnStartup: false
+                property bool launchOnStartup: true
                 property JsonObject blur: JsonObject {
                     property bool enable: true
                     property real radius: 100
