@@ -8,7 +8,7 @@ Hyprland + Quickshell on Arch.
 git clone https://github.com/vxrn0/dotfiles ~/dotfiles && ~/dotfiles/install.sh
 ```
 
-`install.sh` has a preflight (`--check`), a plan mode (`--dry-run`) and `verify.sh`
+`install.sh` has a preflight (`--check`), a plan mode (`--dry-run`) and `system/verify.sh`
 checks the result.
 
 ## Credit

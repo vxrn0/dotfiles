@@ -97,7 +97,7 @@ jobs:
             exit 1
           fi
 
-          if grep -rnE '/home/[a-zA-Z0-9._-]+' .config .local system foot install.sh verify.sh 2>/dev/null | grep -vE 'node_modules|/home/user([^a-zA-Z0-9._-]|$)|system/home/'; then
+          if grep -rnE '/home/[a-zA-Z0-9._-]+' .config .local system install.sh 2>/dev/null | grep -vE 'node_modules|/home/user([^a-zA-Z0-9._-]|$)|system/home/'; then
             echo "ERROR: hardcoded /home/<user> path in portable configs" >&2
             exit 1
           fi
@@ -173,10 +173,10 @@ jobs:
                   rel = ".config/" + m
                   assert os.path.exists(rel), f"{lua} references missing path: {rel}"
 
-          with open("packages.txt", "r", encoding="utf-8") as f:
+          with open("system/packages.txt", "r", encoding="utf-8") as f:
               pkgs = [l.strip() for l in f if l.strip()]
           dups = sorted({p for p in pkgs if pkgs.count(p) > 1})
-          assert not dups, f"duplicate packages in packages.txt: {dups}"
+          assert not dups, f"duplicate packages in system/packages.txt: {dups}"
 
           with open("install.sh", "r", encoding="utf-8") as f:
               install_sh = f.read()

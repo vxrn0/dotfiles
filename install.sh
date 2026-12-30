@@ -133,14 +133,14 @@ for f in \
     "$REPO/.config/dotfiles/config.default.json" \
     "$REPO/.config/zen/user.js" \
     "$REPO/install.sh" \
-    "$REPO/verify.sh" \
+    "$REPO/system/verify.sh" \
     "$REPO/.config/hypr/hyprland/scripts/build-dynamic-cursors.sh" \
     "$REPO/.local/share/fonts/material-symbols-filled/MaterialSymbolsRoundedFilled.ttf" \
     "$REPO/.local/share/fonts/google-sans-flex" \
-    "$REPO/foot/build.sh" \
-    "$REPO/sddm/pixie/Main.qml" \
-    "$REPO/packages.txt" \
-    "$REPO/flatpaks.txt" \
+    "$REPO/system/foot/build.sh" \
+    "$REPO/system/sddm/pixie/Main.qml" \
+    "$REPO/system/packages.txt" \
+    "$REPO/system/flatpaks.txt" \
     "$REPO/system/dconf.ini" \
     "$REPO/system/zen/zen-themes.json" \
     "$REPO/system/zen/zen-space-routing.jsonlz4" \
@@ -159,7 +159,7 @@ HAS_NVIDIA=0
 HW_PKGS=()
 detect_hw_packages HW_PKGS
 
-mapfile -t BASE_PKGS < <(grep -v '^[[:space:]]*$' "$REPO/packages.txt")
+mapfile -t BASE_PKGS < <(grep -v '^[[:space:]]*$' "$REPO/system/packages.txt")
 mapfile -t WANTED < <(printf '%s\n' "${BASE_PKGS[@]}" "${HW_PKGS[@]}" | awk 'NF && !seen[$0]++')
 
 MULTILIB_ENABLED=0
@@ -216,7 +216,7 @@ else
     echo "note: [multilib] is currently disabled in /etc/pacman.conf (install mode will enable it automatically)"
 fi
 
-mapfile -t FLATPAKS < <(cut -f1 "$REPO/flatpaks.txt" | grep -v '^[[:space:]]*$')
+mapfile -t FLATPAKS < <(cut -f1 "$REPO/system/flatpaks.txt" | grep -v '^[[:space:]]*$')
 BAD_FLATPAK=()
 for app in "${FLATPAKS[@]}"; do
     curl -fsS -m 20 -o /dev/null "https://flathub.org/api/v2/summary/$app" || BAD_FLATPAK+=("$app")
@@ -380,7 +380,7 @@ say "fonts"
 fc-cache -f >/dev/null
 
 say "patched foot"
-"$REPO/foot/build.sh" || FAILED+=("foot-patched")
+"$REPO/system/foot/build.sh" || FAILED+=("foot-patched")
 
 say "cursor plugin"
 "$HOME/.config/hypr/hyprland/scripts/build-dynamic-cursors.sh" || FAILED+=("hypr-dynamic-cursors")
@@ -499,5 +499,5 @@ if [ ${#FAILED[@]} -gt 0 ]; then
     exit 1
 fi
 
-"$REPO/verify.sh"
+"$REPO/system/verify.sh"
 echo "reboot to start the session"
