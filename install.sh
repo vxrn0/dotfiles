@@ -316,6 +316,7 @@ sudo install -Dm644 "$REPO/system/etc/modules-load.d/i2c-dev.conf" /etc/modules-
 sudo install -Dm644 "$REPO/system/etc/systemd/zram-generator.conf" /etc/systemd/zram-generator.conf
 sudo install -Dm644 "$REPO/system/etc/greetd/config.toml" /etc/greetd/config.toml
 sudo install -Dm644 "$REPO/system/etc/greetd/hyprland.lua" /etc/greetd/hyprland.lua
+sudo install -Dm644 "$REPO/system/etc/systemd/system/greetd.service.d/wait-logind.conf" /etc/systemd/system/greetd.service.d/wait-logind.conf
 sudo rm -rf /etc/greetd/quickshell
 sudo cp -a "$REPO/system/etc/greetd/quickshell" /etc/greetd/quickshell
 sudo cp -a "$REPO/.config/quickshell/dotfiles/modules/common/widgets/shapes" /etc/greetd/quickshell/shapes

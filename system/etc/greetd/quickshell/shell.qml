@@ -56,6 +56,12 @@ ShellRoot {
     property string statusMessage: ""
     property string currentLayoutCode: "EN"
     property var sessionCommand: ["/usr/bin/start-hyprland"]
+    property var sessionEnv: [
+        "XDG_SESSION_TYPE=wayland",
+        "XDG_CURRENT_DESKTOP=Hyprland",
+        "XDG_SESSION_DESKTOP=Hyprland",
+        "DESKTOP_SESSION=hyprland"
+    ]
 
     FileView {
         id: passwdFile
@@ -140,7 +146,7 @@ ShellRoot {
         } else if (Greetd.state === GreetdState.Authenticating) {
             Greetd.respond(root.pendingPassword);
         } else if (Greetd.state === GreetdState.ReadyToLaunch) {
-            Greetd.launch(root.sessionCommand, [], true);
+            Greetd.launch(root.sessionCommand, root.sessionEnv, true);
         }
     }
 
@@ -179,7 +185,7 @@ ShellRoot {
         }
         function onReadyToLaunch() {
             root.pendingPassword = "";
-            Greetd.launch(root.sessionCommand, [], true);
+            Greetd.launch(root.sessionCommand, root.sessionEnv, true);
         }
         function onLaunched() {
             Qt.quit();
