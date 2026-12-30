@@ -11,8 +11,6 @@ QuickToggleModel {
     toggled: !confOpt.value
     icon: "sports_esports"
 
-    readonly property string gpuScriptPath: FileUtils.trimFileProtocol(`${Directories.scriptPath}/hyprland/gamemode-gpu.sh`)
-
     mainAction: () => {
         // Do not assign toggled here: it is bound to confOpt and the assignment broke
         // the binding, so the toggle stopped following the real Hyprland state.
@@ -28,7 +26,7 @@ QuickToggleModel {
                 "decoration:rounding": 0,
                 "general:allow_tearing": 1
             });
-            Quickshell.execDetached([root.gpuScriptPath, "on"]);
+            Quickshell.execDetached(["dots-gamemode", "on"]);
         } else {
             HyprlandConfig.resetMany([ //
                 "animations:enabled", //
@@ -41,7 +39,7 @@ QuickToggleModel {
                 "decoration:rounding", //
                 "general:allow_tearing", //
             ]);
-            Quickshell.execDetached([root.gpuScriptPath, "off"]);
+            Quickshell.execDetached(["dots-gamemode", "off"]);
         }
     }
 

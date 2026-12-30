@@ -1,0 +1,13 @@
+[package]
+name = "dots-gamemode"
+version = "0.1.0"
+edition = "2021"
+description = "Rust replacement for hyprland/gamemode-gpu.sh"
+
+[[bin]]
+name = "dots-gamemode"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+serde_json = "1"
