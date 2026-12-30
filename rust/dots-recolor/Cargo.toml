@@ -1,9 +1,0 @@
-[package]
-name = "dots-recolor"
-version = "0.1.0"
-edition = "2021"
-description = "Rust replacement for matugen/scripts/recolor-icons.sh"
-
-[[bin]]
-name = "dots-recolor"
-path = "src/main.rs"

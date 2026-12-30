@@ -1,9 +1,26 @@
 [package]
-name = "dots-theme"
+name = "dots"
 version = "0.1.0"
 edition = "2021"
-description = "Phase 1 Rust replacement for switchwall.sh orchestration"
+description = "Unified backend CLI for dotfiles (theme, media, ctl, monaco)"
+
+[lib]
+name = "dots"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dots"
+path = "src/main.rs"
 
 [dependencies]
+flate2 = "1"
+image = { version = "0.25.10", default-features = false, features = ["png", "gif", "jpeg"] }
 libc = "0.2"
+png = "0.17.16"
 serde_json = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = "z"
+strip = true
