@@ -74,7 +74,7 @@ fn run() -> Result<(), String> {
             if plan::needs_detection(raw_type.as_deref().unwrap_or("auto"))
                 && Path::new(path).is_file() =>
         {
-            detect_scheme_type(&paths, path)
+            detect_scheme_type(path)
         }
         _ => None,
     };
@@ -206,7 +206,7 @@ fn switch(
     let matugen = plan::matugen_args(&color_source, mode, scheme);
     run_checked("matugen", &matugen)?;
     generate_colors(paths, config, &color_source, mode, scheme, &tuning)?;
-    post_process(paths, &wallpaper_for_post)
+    post_process(&wallpaper_for_post)
 }
 
 fn pre_process(paths: &Paths, mode: &str) -> Result<(), String> {
@@ -256,8 +256,6 @@ fn generate_colors(
     tuning: &Tuning,
 ) -> Result<(), String> {
     let colors = paths.colors_dir();
-    let python = python_for(paths);
-    let script = colors.join("generate_colors_material.py");
     let terminalscheme = colors.join("terminal/scheme-base.json");
     let cache = paths.generated_dir().join("color.txt");
     let force_dark = config
@@ -278,15 +276,10 @@ fn generate_colors(
         force_dark,
         tuning,
     );
-    let output = match Command::new("dots-colors").args(&args).output() {
-        Ok(output) => output,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Command::new(&python)
-            .arg(&script)
-            .args(&args)
-            .output()
-            .map_err(|error| format!("cannot run {}: {error}", script.display()))?,
-        Err(error) => return Err(format!("cannot run dots-colors: {error}")),
-    };
+    let output = Command::new("dots-colors")
+        .args(&args)
+        .output()
+        .map_err(|error| format!("cannot run dots-colors: {error}"))?;
     if !output.stderr.is_empty() {
         eprint!("{}", String::from_utf8_lossy(&output.stderr));
     }
@@ -296,11 +289,7 @@ fn generate_colors(
     let destination = generated.join("material_colors.scss");
     if !output.status.success() {
         let _ = fs::remove_file(&temporary);
-        return Err(format!(
-            "{} exited with {}",
-            script.display(),
-            output.status
-        ));
+        return Err(format!("dots-colors exited with {}", output.status));
     }
     if output.stdout.is_empty() {
         let _ = fs::remove_file(&temporary);
@@ -311,26 +300,24 @@ fn generate_colors(
     fs::rename(&temporary, &destination)
         .map_err(|error| format!("cannot replace {}: {error}", destination.display()))?;
 
-    let applycolor = colors.join("applycolor.sh");
-    let status = Command::new(&applycolor)
+    let status = Command::new("dots-applycolor")
         .status()
-        .map_err(|error| format!("cannot run {}: {error}", applycolor.display()))?;
+        .map_err(|error| format!("cannot run dots-applycolor: {error}"))?;
     if !status.success() {
-        return Err(format!("{} exited with {status}", applycolor.display()));
+        return Err(format!("dots-applycolor exited with {status}"));
     }
     Ok(())
 }
 
-fn post_process(paths: &Paths, wallpaper: &str) -> Result<(), String> {
+fn post_process(wallpaper: &str) -> Result<(), String> {
     let monitors = monitors::load()?;
     let (width, height) = monitors.min_size()?;
-    let script = paths.colors_dir().join("code/material-code-set-color.sh");
-    Command::new(&script)
+    Command::new("dots-material-code")
         .arg(width.to_string())
         .arg(height.to_string())
         .arg(wallpaper)
         .spawn()
-        .map_err(|error| format!("cannot start {}: {error}", script.display()))?;
+        .map_err(|error| format!("cannot start dots-material-code: {error}"))?;
     Ok(())
 }
 
@@ -436,24 +423,11 @@ fn gsettings_set(key: &str, value: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn detect_scheme_type(paths: &Paths, image: &str) -> Option<String> {
-    let output = match Command::new("dots-colors")
+fn detect_scheme_type(image: &str) -> Option<String> {
+    match Command::new("dots-colors")
         .args(["scheme-for-image", image])
         .output()
     {
-        Ok(output) => Ok(output),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            let script = paths.colors_dir().join("scheme_for_image.py");
-            let python = python_for(paths);
-            Command::new(&python)
-                .arg(&script)
-                .arg(image)
-                .output()
-                .map_err(|err| format!("{}: {err}", script.display()))
-        }
-        Err(error) => Err(format!("dots-colors: {error}")),
-    };
-    match output {
         Ok(output) => {
             if !output.stderr.is_empty() {
                 eprint!("{}", String::from_utf8_lossy(&output.stderr));
@@ -461,7 +435,7 @@ fn detect_scheme_type(paths: &Paths, image: &str) -> Option<String> {
             Some(String::from_utf8_lossy(&output.stdout).replace('\n', ""))
         }
         Err(error) => {
-            eprintln!("dots-theme: warning: cannot run {error}");
+            eprintln!("dots-theme: warning: cannot run dots-colors: {error}");
             None
         }
     }
@@ -601,17 +575,6 @@ fn run_checked(program: &str, args: &[String]) -> Result<(), String> {
         return Err(format!("{program} exited with {status}"));
     }
     Ok(())
-}
-
-fn python_for(paths: &Paths) -> PathBuf {
-    if let Some(venv) = env::var_os("DOTFILES_VIRTUAL_ENV").filter(|value| !value.is_empty()) {
-        return PathBuf::from(venv).join("bin/python3");
-    }
-    let local = paths.home.join(".local/state/quickshell/.venv/bin/python3");
-    if local.is_file() {
-        return local;
-    }
-    PathBuf::from("python3")
 }
 
 fn command_exists(program: &str) -> bool {
