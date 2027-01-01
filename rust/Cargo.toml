@@ -18,6 +18,7 @@ image = { version = "0.25.10", default-features = false, features = ["png", "gif
 libc = "0.2"
 png = "0.17.16"
 serde_json = { version = "1", features = ["preserve_order"] }
+tinyasr = { path = "vendor/tinyasr" }
 
 [profile.release]
 lto = "fat"

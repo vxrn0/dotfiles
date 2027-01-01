@@ -74,6 +74,7 @@ dependencies = [
  "libc",
  "png 0.17.16",
  "serde_json",
+ "tinyasr",
 ]
 
 [[package]]
@@ -329,6 +330,10 @@ dependencies = [
  "quote",
  "unicode-ident",
 ]
+
+[[package]]
+name = "tinyasr"
+version = "0.1.0"
 
 [[package]]
 name = "unicode-ident"
