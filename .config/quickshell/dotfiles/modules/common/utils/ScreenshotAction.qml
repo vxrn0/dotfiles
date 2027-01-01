@@ -24,7 +24,6 @@ Singleton {
 
     property string imageSearchEngineBaseUrl: Config.options.search.imageSearch.imageSearchEngineBaseUrl
     property string lensUploadEndpoint: "https://lens.google.com/v3/upload"
-    property string lensUserAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
     function getCommand(x, y, width, height, screenshotPath, action, saveDir = "") {
         // Set command for action
@@ -39,12 +38,12 @@ Singleton {
         const cropInPlace = `${cropBase} '${escapedPath}'`
         const cleanup = `rm -f '${escapedPath}'`
         const slurpRegion = `${rx},${ry} ${rw}x${rh}`
-        const lensUploadCmd = `url="$(curl -sS --max-time 15 -o /dev/null -w '%{redirect_url}' `
-            + `-A '${root.lensUserAgent}' `
-            + `-F 'encoded_image=@${escapedPath};type=image/jpeg' `
-            + `'${root.lensUploadEndpoint}')"; `
-            + `if [[ "$url" == http* ]]; then xdg-open "$url"; `
-            + `else notify-send -u normal "Google Lens" "Failed to upload screenshot" -a "Shell"; fi`
+        // Submit directly from the user's browser so Google receives matching session cookies.
+        const lensUploadCmd = `html="$(mktemp --suffix=.html /tmp/lens-XXXXXX)" && { `
+            + `printf '%s' '<!doctype html><meta charset="utf-8"><title>Google Lens</title><body style="font:14px system-ui;display:grid;place-items:center;height:100vh;margin:0">Uploading to Google Lens...<form id="f" method="POST" enctype="multipart/form-data" action="${root.lensUploadEndpoint}" hidden><input type="file" name="encoded_image" id="i"></form><script>const b="'; `
+            + `base64 -w0 '${escapedPath}'; `
+            + `printf '%s' '";const s=atob(b),a=new Uint8Array(s.length);for(let k=0;k<s.length;k++)a[k]=s.charCodeAt(k);const d=new DataTransfer();d.items.add(new File([a],"lens.jpg",{type:"image/jpeg"}));document.getElementById("i").files=d.files;document.getElementById("f").submit();</script></body>'; `
+            + `} > "$html" && xdg-open "$html"; [ -n "$html" ] && nohup bash -c 'sleep 15; rm -f "$1"' _ "$html" >/dev/null 2>&1 &`
         const annotationCommand = `${Config.options.regionSelector.annotation.useSatty ? "satty" : "swappy"} -f -`;
         switch (action) {
             case ScreenshotAction.Action.Copy:

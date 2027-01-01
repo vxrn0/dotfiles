@@ -2,12 +2,33 @@ use std::fs;
 use std::process::{Command, Stdio};
 
 const LENS_UPLOAD_ENDPOINT: &str = "https://lens.google.com/v3/upload";
-const LENS_USER_AGENT: &str =
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 pub fn run_args(_args: &[String]) -> i32 {
     inner_main();
     0
+}
+
+fn base64_encode(data: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    for chunk in data.chunks(3) {
+        let b0 = chunk[0] as usize;
+        let b1 = if chunk.len() > 1 { chunk[1] as usize } else { 0 };
+        let b2 = if chunk.len() > 2 { chunk[2] as usize } else { 0 };
+        out.push(TABLE[b0 >> 2] as char);
+        out.push(TABLE[((b0 & 3) << 4) | (b1 >> 4)] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((b1 & 15) << 2) | (b2 >> 6)] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[b2 & 63] as char
+        } else {
+            '='
+        });
+    }
+    out
 }
 
 fn inner_main() {
@@ -22,59 +43,56 @@ fn inner_main() {
         return;
     }
 
-    let tmp = std::env::temp_dir().join(format!("dots-snip-{}.jpg", std::process::id()));
+    let tmp_jpg = std::env::temp_dir().join(format!("dots-snip-{}.jpg", std::process::id()));
     let grim_ok = Command::new("grim")
         .args(["-g", &geom, "-t", "jpeg", "-q", "88"])
-        .arg(&tmp)
+        .arg(&tmp_jpg)
         .status()
         .map(|s| s.success())
         .unwrap_or(false);
     if !grim_ok {
-        let _ = fs::remove_file(&tmp);
+        let _ = fs::remove_file(&tmp_jpg);
         std::process::exit(1);
     }
 
-    let form_arg = format!("encoded_image=@{};type=image/jpeg", tmp.to_string_lossy());
-    let upload = Command::new("curl")
-        .args([
-            "-sS",
-            "--max-time",
-            "15",
-            "-o",
-            "/dev/null",
-            "-w",
-            "%{redirect_url}",
-            "-A",
-            LENS_USER_AGENT,
-            "-F",
-            &form_arg,
-            LENS_UPLOAD_ENDPOINT,
-        ])
-        .stderr(Stdio::null())
-        .output();
-    let _ = fs::remove_file(&tmp);
-
-    let Ok(out) = upload else {
-        std::process::exit(1);
+    let bytes = match fs::read(&tmp_jpg) {
+        Ok(b) => b,
+        Err(_) => {
+            let _ = fs::remove_file(&tmp_jpg);
+            std::process::exit(1);
+        }
     };
-    let link = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if link.starts_with("http://") || link.starts_with("https://") {
-        let _ = Command::new("xdg-open")
-            .arg(link)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn();
-    } else {
-        let _ = Command::new("notify-send")
-            .args([
-                "-u",
-                "normal",
-                "Google Lens",
-                "Failed to upload screenshot",
-                "-a",
-                "Shell",
-            ])
-            .status();
+    let _ = fs::remove_file(&tmp_jpg);
+
+    let b64 = base64_encode(&bytes);
+    let html_path = std::env::temp_dir().join(format!("lens-{}.html", std::process::id()));
+    // Submit directly from the user's browser so Google receives matching session cookies.
+    let html = format!(
+        "<!doctype html><meta charset=\"utf-8\"><title>Google Lens</title>\
+<body style=\"font:14px system-ui;display:grid;place-items:center;height:100vh;margin:0\">\
+Uploading to Google Lens...\
+<form id=\"f\" method=\"POST\" enctype=\"multipart/form-data\" action=\"{LENS_UPLOAD_ENDPOINT}\" hidden>\
+<input type=\"file\" name=\"encoded_image\" id=\"i\"></form>\
+<script>const b=\"{b64}\";const s=atob(b),a=new Uint8Array(s.length);\
+for(let k=0;k<s.length;k++)a[k]=s.charCodeAt(k);\
+const d=new DataTransfer();d.items.add(new File([a],\"lens.jpg\",{{type:\"image/jpeg\"}}));\
+document.getElementById(\"i\").files=d.files;document.getElementById(\"f\").submit();</script></body>"
+    );
+
+    if fs::write(&html_path, html).is_err() {
+        std::process::exit(1);
     }
+
+    let _ = Command::new("xdg-open")
+        .arg(&html_path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+    let _ = Command::new("bash")
+        .args(["-c", r#"sleep 15; rm -f "$1""#, "_", &html_path.to_string_lossy()])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
 }
