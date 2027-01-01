@@ -23,7 +23,8 @@ Singleton {
     }
 
     property string imageSearchEngineBaseUrl: Config.options.search.imageSearch.imageSearchEngineBaseUrl
-    property string fileUploadApiEndpoint: "https://uguu.se/upload"
+    property string lensUploadEndpoint: "https://lens.google.com/v3/upload"
+    property string lensUserAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
     function getCommand(x, y, width, height, screenshotPath, action, saveDir = "") {
         // Set command for action
@@ -31,15 +32,19 @@ Singleton {
         const ry = Math.round(y);
         const rw = Math.round(width);
         const rh = Math.round(height);
-        const cropBase = `magick ${StringUtils.shellSingleQuoteEscape(screenshotPath)} `
+        const escapedPath = StringUtils.shellSingleQuoteEscape(screenshotPath);
+        const cropBase = `magick ${escapedPath} `
             + `-crop ${rw}x${rh}+${rx}+${ry} +repage`
         const cropToStdout = `${cropBase} -`
-        const cropInPlace = `${cropBase} '${StringUtils.shellSingleQuoteEscape(screenshotPath)}'`
-        const cleanup = `rm '${StringUtils.shellSingleQuoteEscape(screenshotPath)}'`
+        const cropInPlace = `${cropBase} '${escapedPath}'`
+        const cleanup = `rm -f '${escapedPath}'`
         const slurpRegion = `${rx},${ry} ${rw}x${rh}`
-        const uploadAndGetUrl = (filePath) => {
-            return `curl -sF files[]=@'${StringUtils.shellSingleQuoteEscape(filePath)}' ${root.fileUploadApiEndpoint} | jq -r '.files[0].url'`
-        }
+        const lensUploadCmd = `url="$(curl -sS --max-time 15 -o /dev/null -w '%{redirect_url}' `
+            + `-A '${root.lensUserAgent}' `
+            + `-F "encoded_image=@'${escapedPath}';type=image/jpeg" `
+            + `'${root.lensUploadEndpoint}')"; `
+            + `if [[ "$url" == http* ]]; then xdg-open "$url"; `
+            + `else notify-send -u normal "Google Lens" "Failed to upload screenshot" -a "Shell"; fi`
         const annotationCommand = `${Config.options.regionSelector.annotation.useSatty ? "satty" : "swappy"} -f -`;
         switch (action) {
             case ScreenshotAction.Action.Copy:
@@ -62,10 +67,10 @@ Singleton {
                 return ["bash", "-c", `${cropToStdout} | ${annotationCommand} && ${cleanup}`]
                 break;
             case ScreenshotAction.Action.Search:
-                return ["bash", "-c", `${cropInPlace} && xdg-open "${root.imageSearchEngineBaseUrl}$(${uploadAndGetUrl(screenshotPath)})" && ${cleanup}`]
+                return ["bash", "-c", `trap "${cleanup}" EXIT; ${cropBase} -quality 88 jpg:'${escapedPath}' && ${lensUploadCmd}`]
                 break;
             case ScreenshotAction.Action.CharRecognition:
-                return ["bash", "-c", `${cropInPlace} && tesseract '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' stdout -l $(tesseract --list-langs | awk 'NR>1{print $1}' | tr '\\n' '+' | sed 's/\\+$/\\n/') | wl-copy && ${cleanup}`]
+                return ["bash", "-c", `${cropInPlace} && tesseract '${escapedPath}' stdout -l $(tesseract --list-langs | awk 'NR>1{print $1}' | tr '\\n' '+' | sed 's/\\+$/\\n/') | wl-copy && ${cleanup}`]
                 break;
             case ScreenshotAction.Action.Record:
                 return ["bash", "-c", `${Directories.recordScriptPath} --region '${slurpRegion}'`]
