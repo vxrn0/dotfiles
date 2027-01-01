@@ -40,7 +40,7 @@ check_shell() {
 
 for c in Hyprland hyprctl hypridle hyprlock qs foot fish starship cliphist grim slurp \
          wl-copy wl-paste matugen jq tesseract wf-recorder brightnessctl btop \
-         hex zen-browser wtype uvx codex claude gemini opencode; do
+         zen-browser wtype uvx codex claude gemini opencode; do
     check "command $c" command -v "$c"
 done
 
@@ -68,7 +68,6 @@ for f in \
     "$HOME/.config/user-dirs.dirs" \
     "$HOME/.config/systemd/user/cliphist-prune.timer" \
     "$HOME/.config/zen/user.js" \
-    "$HOME/.local/share/hex/settings.json" \
     "$HOME/.local/share/applications/monaco.desktop" \
     "$HOME/.config/dotfiles/config.json" \
     "$HOME/.local/bin/monaco" \
@@ -93,7 +92,6 @@ check_shell "[ \"\$(dconf read /org/gnome/desktop/interface/cursor-theme 2>/dev/
 check "greetd enabled" systemctl is-enabled greetd
 check "networkmanager enabled" systemctl is-enabled NetworkManager
 check "fstrim.timer enabled" systemctl is-enabled fstrim.timer
-check "hex service enabled" systemctl --user is-enabled hex.service
 check "ydotool service enabled" systemctl --user is-enabled ydotool.service
 check "cliphist-prune timer enabled" systemctl --user is-enabled cliphist-prune.timer
 check "hyprland lua parses" luac -p "$HOME/.config/hypr/hyprland.lua"

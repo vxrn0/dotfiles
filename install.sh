@@ -255,7 +255,7 @@ configure Zen Browser policies and profile (user.js, Transparent Zen theme, cust
 load dconf desktop/GTK/Nautilus settings
 add user to i2c, video, input, docker, libvirt groups (where present)
 enable system services (greetd, NetworkManager, fstrim.timer, systemd-timesyncd)
-enable user services (hex.service, ydotool.service, cliphist-prune.timer, pipewire, wireplumber, gnome-keyring, xdg-user-dirs)
+enable user services (ydotool.service, cliphist-prune.timer, pipewire, wireplumber, gnome-keyring, xdg-user-dirs)
 generate Adwaita-Matugen icon theme from seed palette (or run matugen on saved wallpaper)
 EOF
     exit 0
@@ -462,7 +462,7 @@ enable_user_unit() {
         systemctl --user enable "$unit" || FAILED+=("$unit")
     fi
 }
-for u in hex.service ydotool.service cliphist-prune.timer pipewire.socket pipewire-pulse.socket \
+for u in ydotool.service cliphist-prune.timer pipewire.socket pipewire-pulse.socket \
          wireplumber.service gnome-keyring-daemon.socket xdg-user-dirs.service; do
     enable_user_unit "$u"
 done
