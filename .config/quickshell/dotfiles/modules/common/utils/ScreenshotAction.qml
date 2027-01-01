@@ -41,7 +41,7 @@ Singleton {
         const slurpRegion = `${rx},${ry} ${rw}x${rh}`
         const lensUploadCmd = `url="$(curl -sS --max-time 15 -o /dev/null -w '%{redirect_url}' `
             + `-A '${root.lensUserAgent}' `
-            + `-F "encoded_image=@'${escapedPath}';type=image/jpeg" `
+            + `-F 'encoded_image=@${escapedPath};type=image/jpeg' `
             + `'${root.lensUploadEndpoint}')"; `
             + `if [[ "$url" == http* ]]; then xdg-open "$url"; `
             + `else notify-send -u normal "Google Lens" "Failed to upload screenshot" -a "Shell"; fi`
