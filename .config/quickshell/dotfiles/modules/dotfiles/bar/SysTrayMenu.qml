@@ -25,7 +25,7 @@ PopupWindow {
     property bool closing: false
     property bool animateSize: false
 
-    readonly property real targetMenuWidth: stackView.implicitWidth + popupBackground.padding * 2
+    readonly property real targetMenuWidth: Math.max(popupBackground.minMenuWidth, stackView.implicitWidth) + popupBackground.padding * 2
     readonly property real targetMenuHeight: stackView.implicitHeight + popupBackground.padding * 2
 
     implicitHeight: {
@@ -40,7 +40,7 @@ PopupWindow {
         for (let child of stackView.children) {
             result = Math.max(child.implicitWidth, result);
         }
-        return result + popupBackground.padding * 2 + root.padding * 2;
+        return Math.max(popupBackground.minMenuWidth, result) + popupBackground.padding * 2 + root.padding * 2;
     }
 
     function open() {
@@ -171,6 +171,7 @@ PopupWindow {
             Rectangle {
                 id: popupBackground
                 readonly property real padding: 8
+                readonly property real minMenuWidth: 210
                 readonly property real cardOuterRadius: 16
                 readonly property real cardInnerRadius: 4
                 readonly property real cardPressedRadius: 14
@@ -373,8 +374,15 @@ PopupWindow {
                 colBackground: popupBackground.cardColor
                 colBackgroundHover: popupBackground.cardHoverColor
                 colRipple: popupBackground.cardRippleColor
-                horizontalPadding: 16
-                implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
+                topInset: 0
+                bottomInset: 0
+                leftInset: 0
+                rightInset: 0
+                topPadding: 0
+                bottomPadding: 0
+                leftPadding: 16
+                rightPadding: 16
+                implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
                 implicitHeight: 42
 
                 downAction: () => stackView.popSubmenu()
@@ -411,8 +419,15 @@ PopupWindow {
             colBackground: popupBackground.cardColor
             colBackgroundHover: popupBackground.cardHoverColor
             colRipple: popupBackground.cardRippleColor
-            horizontalPadding: 16
-            implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
+            topInset: 0
+            bottomInset: 0
+            leftInset: 0
+            rightInset: 0
+            topPadding: 0
+            bottomPadding: 0
+            leftPadding: 16
+            rightPadding: 16
+            implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
             implicitHeight: 42
             Layout.fillWidth: true
             Layout.bottomMargin: submenu.hasMenuItems ? (popupBackground.groupGap - submenu.spacing) : 0

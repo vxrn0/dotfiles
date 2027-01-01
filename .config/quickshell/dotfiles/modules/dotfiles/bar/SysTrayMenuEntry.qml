@@ -88,8 +88,15 @@ Item {
         colBackgroundHover: root.cardHoverColor
         colRipple: root.cardRippleColor
 
-        horizontalPadding: 16
-        implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
+        topInset: 0
+        bottomInset: 0
+        leftInset: 0
+        rightInset: 0
+        topPadding: 0
+        bottomPadding: 0
+        leftPadding: 16
+        rightPadding: 16
+        implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
         implicitHeight: 42
 
         releaseAction: () => {
