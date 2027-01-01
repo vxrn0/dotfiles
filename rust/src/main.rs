@@ -32,7 +32,7 @@ groups:
     snip-search              Screenshot a region and open visual search
     lock-status              Print battery status for hyprlock
     lock-capslock            Print Caps Lock state for hyprlock
-    hex-dictate              Sync language and toggle Hex dictation
+    dictate [cmd]            TinyASR voice dictation daemon and toggle
     harness-active           List active AI CLI harnesses
     harness-sessions         List active AI CLI sessions
 
@@ -88,7 +88,7 @@ fn dispatch(args: &[String]) -> i32 {
             Some("snip-search") => dots::ctl::utils::snip_search::run_args(&args[2..]),
             Some("lock-status") => dots::ctl::utils::hyprlock_status::run_args(&args[2..]),
             Some("lock-capslock") => dots::ctl::utils::hyprlock_capslock::run_args(&args[2..]),
-            Some("hex-dictate") => dots::ctl::utils::hex_dictate::run_args(&args[2..]),
+            Some("dictate") => dots::ctl::dictate::run_args(&args[2..]),
             Some("harness-active") => dots::ctl::utils::harness_active::run_args(&args[2..]),
             Some("harness-sessions") => dots::ctl::utils::harness_sessions::run_args(&args[2..]),
             _ => {

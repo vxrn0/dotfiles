@@ -1,3 +1,4 @@
+pub mod dictate;
 pub mod gamemode;
 pub mod hyprconfig;
 pub mod keyring;
