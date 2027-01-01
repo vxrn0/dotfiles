@@ -23,7 +23,7 @@ Item {
     Models.NotificationToggle { id: notifications }
 
     readonly property var all: [
-        network, bluetooth, idleInhibitor, nightLight, gameMode, colorPicker
+        network, notifications, idleInhibitor, nightLight, gameMode, colorPicker
     ]
 
     GridLayout {
