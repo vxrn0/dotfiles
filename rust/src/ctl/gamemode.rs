@@ -6,8 +6,6 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
-
 fn acquire_lock(path: &Path, timeout: Duration) -> Option<fs::File> {
     let file = OpenOptions::new()
         .create(true)
@@ -58,92 +56,34 @@ fn kill_mpvpaper() {
         .status();
 }
 
-fn sync_hex_layout() {
-    let Ok(out) = Command::new("hyprctl")
-        .args(["devices", "-j"])
-        .stderr(Stdio::null())
-        .output()
-    else {
-        return;
-    };
-    if !out.status.success() {
-        return;
-    }
-    let Ok(data) = serde_json::from_slice::<Value>(&out.stdout) else {
-        return;
-    };
-    let Some(keyboards) = data.get("keyboards").and_then(Value::as_array) else {
-        return;
-    };
-    let keymap = keyboards
-        .iter()
-        .find(|k| k.get("main").and_then(Value::as_bool) == Some(true))
-        .and_then(|k| k.get("active_keymap"))
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let lang = if keymap.contains("Russian") {
-        "ru"
-    } else if keymap.contains("English") {
-        "en"
-    } else {
-        return;
-    };
-    let _ = Command::new("hex")
-        .args(["model", "use", "nemotron_3_5_asr", "--language", lang])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
-}
-
 fn enable_gamemode(state_file: &Path) {
     if !state_file.is_file() {
-        let hex_active = Command::new("systemctl")
-            .args(["--user", "is-active", "--quiet", "hex.service"])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false);
         let mpvpaper_active = pgrep_exact("mpvpaper");
-        let content = format!(
-            "hex_active={}\nmpvpaper_active={}\n",
-            u8::from(hex_active),
-            u8::from(mpvpaper_active)
-        );
+        let content = format!("mpvpaper_active={}\n", u8::from(mpvpaper_active));
         let _ = fs::write(state_file, content);
     }
 
-    let _ = Command::new("systemctl")
-        .args(["--user", "stop", "hex.service"])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+    if let Ok(exe) = env::current_exe() {
+        let _ = Command::new(exe)
+            .args(["ctl", "dictate", "quit"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
     kill_mpvpaper();
 }
 
 fn disable_gamemode(state_file: &Path) {
-    let mut hex_active = false;
     let mut mpvpaper_active = false;
     if let Ok(raw) = fs::read_to_string(state_file) {
         for line in raw.lines() {
             if let Some((k, v)) = line.split_once('=') {
-                match k.trim() {
-                    "hex_active" => hex_active = v.trim() == "1",
-                    "mpvpaper_active" => mpvpaper_active = v.trim() == "1",
-                    _ => {}
+                if k.trim() == "mpvpaper_active" {
+                    mpvpaper_active = v.trim() == "1";
                 }
             }
         }
         let _ = fs::remove_file(state_file);
-    }
-
-    if hex_active {
-        let _ = Command::new("systemctl")
-            .args(["--user", "start", "hex.service"])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-        sync_hex_layout();
     }
 
     let config_home = env::var("XDG_CONFIG_HOME")

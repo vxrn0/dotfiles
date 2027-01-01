@@ -39,7 +39,6 @@ gnome-keyring
 greetd
 grim
 gtk-layer-shell
-hex-bin
 htop
 http-parser
 hugo

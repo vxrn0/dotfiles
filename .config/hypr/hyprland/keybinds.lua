@@ -87,7 +87,7 @@ hl.bind("SUPER + SHIFT + X", hl.dsp.global("quickshell:regionOcr"),
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a -z -n"),
     { description = "Utilities: Pick color #RRGGBB >> clipboard" })
 --# Voice dictation
-hl.bind("ALT + Space", hl.dsp.exec_cmd("dots ctl hex-dictate"),
+hl.bind("ALT + Space", hl.dsp.exec_cmd("dots ctl dictate toggle"),
     { description = "Utilities: Toggle voice dictation" })
 --# Hypruse emergency stop
 hl.bind("SUPER + SHIFT + BackSpace", hl.dsp.exec_cmd("uvx hypruse stop"),
